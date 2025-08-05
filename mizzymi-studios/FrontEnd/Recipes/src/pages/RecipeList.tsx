@@ -1,0 +1,92 @@
+import { useEffect, useState } from 'react';
+import type { Recipe } from '../models/recipe';
+import api from '../api/axios';
+import { useNavigate } from 'react-router-dom';
+import { FiltrosComponent } from '../components/FiltrosComponent'; // importa tu componente
+
+export const RecipeList = () => {
+  const [recipes, setRecipes] = useState<Recipe[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [difficultyFilter, setDifficultyFilter] = useState<string>('');
+  const [maxStepsFilter, setMaxStepsFilter] = useState<string>('');
+  const [tagFilter, setTagFilter] = useState<string[]>([]);
+  const [searchText, setSearchText] = useState<string>('');
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    setLoading(true);
+    api.get('/recipes')
+      .then(res => {
+        if (Array.isArray(res.data)) {
+          setRecipes(res.data);
+        } else {
+          console.error('Expected an array but got:', res.data);
+          setRecipes([]);
+        }
+      })
+      .catch(() => alert('Error loading recipes'))
+      .finally(() => setLoading(false));
+  }, []);
+
+  // Filtro final con búsqueda incluida
+  const filteredRecipes = recipes.filter(r =>
+    (difficultyFilter ? r.difficulty === difficultyFilter : true) &&
+    (maxStepsFilter === '' || r.steps.length <= Number(maxStepsFilter)) &&
+    (tagFilter.length === 0 || r.tags?.some(t => {
+      const tagName = typeof t === 'string' ? t : t.name;
+      return tagFilter.includes(tagName);
+    })) &&
+    (searchText === '' ||
+      r.title.toLowerCase().includes(searchText.toLowerCase()) ||
+      r.description.toLowerCase().includes(searchText.toLowerCase())
+    )
+  );
+
+  const allTags = Array.from(new Set(
+    recipes.flatMap(r => r.tags?.map(tag => typeof tag === 'string' ? tag : tag.name) || [])
+  )).sort();
+
+  if (loading) return <div className="loader" />;
+
+  return (
+    <div className="p-2">
+      <h2 className="text-heading">Todas las recetas</h2>
+
+      <FiltrosComponent
+        difficultyFilter={difficultyFilter}
+        setDifficultyFilter={setDifficultyFilter}
+        maxStepsFilter={maxStepsFilter}
+        setMaxStepsFilter={setMaxStepsFilter}
+        tagFilter={tagFilter}
+        setTagFilter={setTagFilter}
+        searchText={searchText}
+        setSearchText={setSearchText}
+        allTags={allTags}
+      />
+
+      {filteredRecipes.length === 0 && (
+        <p>No se encontraron recetas con los filtros seleccionados.</p>
+      )}
+
+      {filteredRecipes.map((r) => (
+        <div
+          key={r._id}
+          className="p-1 mb-2"
+          style={{
+            backgroundColor: 'white',
+            borderRadius: '0.5rem',
+            boxShadow: '0 0.2rem 0.5rem rgba(0,0,0,0.1)',
+            cursor: 'pointer',
+          }}
+          onClick={() => navigate(`/recipes/${r._id}`)}
+        >
+          <h3 className="text-subheading">{r.title}</h3>
+          <p className="text-body">{r.description}</p>
+          <p><strong>Pasos:</strong> {r.steps.length}</p>
+          <p><strong>Etiquetas:</strong> {r.tags?.map(t => typeof t === 'string' ? t : t.name).join(', ')}</p>
+          <button className="btn btn-primary mt-1">Ver receta</button>
+        </div>
+      ))}
+    </div>
+  );
+};

@@ -5,7 +5,7 @@ const RecipeSchema = new mongoose.Schema({
   description: { type: String },
   ingredients: [{ type: String, required: true }],
   steps: [{ type: String, required: true }],
-  difficulty: { type: String, enum: ['easy', 'medium', 'hard'], default: 'easy' },
+  difficulty: { type: String, enum: ['Fácil', 'Media', 'Difícil'], default: 'Fácil' },
   imageUrl: { type: String },
   tags: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Tag' }],
   author: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },

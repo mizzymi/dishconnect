@@ -1,0 +1,254 @@
+/* index.css */
+
+/* === VARIABLES BASE === */
+:root {
+  --primary-color: #ffa24a;
+  --primary-hover: #ff7b00;
+  --secondary-color: #ffe3c8;
+  --secondary-color-hover:#fff7f1;
+  --secondary-bg: #eeeeee;
+  --secondary-hover: #e0e0e0;
+  --text-color: #111;
+  --error-color: #d32f2f;
+  --border-radius: 0.25rem;
+  --transition-fast: 0.2s;
+}
+
+/* === RESET GENERAL === */
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: system-ui, sans-serif;
+  font-size: 1rem; /* base = 16px */
+  color: var(--text-color);
+  background-color: #f9f9f9;
+}
+
+/* === TIPOGRAFÍA === */
+.text-heading {
+  font-size: 2rem;
+  font-weight: 600;
+  margin-bottom: 1.5rem;
+}
+
+.text-subheading {
+  font-size: 1.5rem;
+  font-weight: 500;
+  margin-bottom: 1rem;
+}
+
+.text-body {
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+.text-small {
+  font-size: 0.875rem;
+}
+
+.text-error {
+  color: var(--error-color);
+  font-size: 0.875rem;
+  margin-top: 0.5rem;
+}
+
+/* === INPUTS === */
+.input {
+  width: 100%;
+  max-width: 100% !important;
+  padding: 0.6rem 1rem;
+  font-size: 1rem;
+  border: 1px solid #ccc;
+  border-radius: var(--border-radius);
+  margin: 0 auto 0.5rem ;
+}
+
+.input:focus {
+  border-color: var(--primary-color);
+  outline: none;
+}
+
+.Filtrarinput{
+  padding: 0.60rem 1rem;
+  font-size: 1rem;
+  border: 1px solid #ccc;
+  border-radius: var(--border-radius);
+  margin: 0 auto 0.5rem ;
+  background: var(--primary-color);
+  color: var(--text-color);
+}
+
+/* === BOTONES === */
+.btn {
+  padding: 0.75rem 1.5rem;
+  font-size: 1rem;
+  font-weight: 500;
+  border: none;
+  border-radius: var(--border-radius);
+  cursor: pointer;
+  transition: background-color var(--transition-fast) ease;
+}
+
+.btn-primary {
+  background-color: var(--primary-color);
+  color: var(--text-color);
+}
+.btn-primary:hover {
+  background-color: var(--primary-hover);
+}
+
+.btn-secondary {
+  background-color: var(--secondary-color);
+  color: var(--primary-hover);
+}
+.btn-secondary:hover {
+  background-color: var(--secondary-color-hover);
+}
+
+.filter{
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.5rem;
+  align-items: center;
+  justify-content: center;
+}
+
+/* === UTILIDADES === */
+.mt-1 { margin-top: 1rem; }
+.mt-2 { margin-top: 2rem; }
+.mb-1 { margin-bottom: 1rem; }
+.mb-2 { margin-bottom: 2rem; }
+.p-1 { padding: 1rem; }
+.p-2 { padding: 2rem; }
+
+.text-center { text-align: center; }
+.text-left { text-align: left; }
+.text-right { text-align: right; }
+
+.tag-container {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 1rem 0;
+}
+
+.tag {
+  background-color: var(--secondary-hover);
+  padding: 0.5rem 1rem;
+  border-radius: 1rem;
+  font-size: 1rem;
+  display: flex;
+  align-items: center;
+}
+
+.tag-delete {
+  background: none;
+  border: none;
+  margin-left: 0.5rem;
+  font-size: 1.25rem;
+  color: var(--error-color);
+  cursor: pointer;
+}
+
+.flex{
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+}
+
+.recipe-detail {
+  max-width: 700px;
+  margin: 2rem auto;
+  padding: 2rem;
+  background: white;
+  border-radius: var(--border-radius);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.1);
+  color: var(--text-color);
+  font-family: inherit;
+}
+
+.recipe-detail h2.text-heading {
+  margin-bottom: 0.5rem;
+  color: var(--primary-color);
+}
+
+.recipe-detail p.text-subtle {
+  font-size: 0.9rem;
+  color: var(--text-color);
+  margin-bottom: 1rem;
+  font-style: italic;
+}
+
+.recipe-img {
+  width: 100%;
+  max-height: 400px;
+  object-fit: cover;
+  border-radius: var(--border-radius);
+  box-shadow: 0 4px 10px rgb(0 0 0 / 0.15);
+  margin-bottom: 1.5rem;
+  user-select: none;
+}
+
+.tag-container {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.tag {
+  background-color: var(--secondary-color);
+  padding: 0.3rem 0.8rem;
+  border-radius: 1rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--primary-hover);
+  user-select: none;
+}
+
+.text-subheading {
+  font-size: 1.25rem;
+  font-weight: 600;
+  margin-top: 1.5rem;
+  margin-bottom: 0.7rem;
+  border-bottom: 2px solid var(--primary-color);
+  padding-bottom: 0.2rem;
+}
+
+.list {
+  margin-left: 1.2rem;
+  margin-bottom: 1rem;
+  line-height: 1.5;
+  color: var(--text-color);
+}
+
+.list li {
+  margin-bottom: 0.4rem;
+}
+
+.text-error {
+  color: var(--error-color);
+  font-weight: 700;
+  text-align: center;
+  margin: 2rem 0;
+}
+
+.loader {
+  width: 3rem;
+  height: 3rem;
+  border: 0.4rem solid #ccc;
+  border-top: 0.4rem solid var(--primary-color);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+  margin: 2rem auto;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
