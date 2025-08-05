@@ -46,6 +46,8 @@ export const RecipeList = () => {
     recipes.flatMap(r => r.tags?.map(tag => typeof tag === 'string' ? tag : tag.name) || [])
   )).sort();
 
+  const backendBaseUrl = import.meta.env.VITE_BACKEND_URL;
+
   if (loading) return <div className="loader" />;
 
   return (
@@ -80,7 +82,14 @@ export const RecipeList = () => {
           }}
           onClick={() => navigate(`/recipes/${r._id}`)}
         >
-          <h3 className="text-subheading">{r.title}</h3>
+          <div className='flexlaterl'>
+            <img
+              src={`${backendBaseUrl}${r.imageUrl}`}
+              alt={r.title}
+              className="recipe-img"
+            />
+            <h3 className="text-subheading">{r.title}</h3>
+          </div>
           <p className="text-body">{r.description}</p>
           <p><strong>Pasos:</strong> {r.steps.length}</p>
           <p><strong>Etiquetas:</strong> {r.tags?.map(t => typeof t === 'string' ? t : t.name).join(', ')}</p>
