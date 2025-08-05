@@ -126,7 +126,7 @@ export const RecipeForm = () => {
           name="description"
           control={control}
           render={({ field }) => (
-            <textarea {...field} rows={3} placeholder="Descripción" className="input" />
+            <textarea {...field} rows={3} maxLength={500} placeholder="Descripción" className="input" />
           )}
         />
 

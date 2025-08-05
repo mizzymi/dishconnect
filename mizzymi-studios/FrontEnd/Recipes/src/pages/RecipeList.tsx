@@ -51,7 +51,7 @@ export const RecipeList = () => {
   if (loading) return <div className="loader" />;
 
   return (
-    <div className="p-2">
+    <div>
       <h2 className="text-heading">Todas las recetas</h2>
 
       <FiltrosComponent
@@ -73,7 +73,7 @@ export const RecipeList = () => {
 {filteredRecipes.map((r) => (
         <div
           key={r._id}
-          className="p-1 mb-2"
+          className="p-1 mb-2 flex"
           style={{
             backgroundColor: 'white',
             borderRadius: '0.5rem',

@@ -1,9 +1,12 @@
-import { AppBar, Toolbar, Typography } from '@mui/material';
+import { AppBar, Toolbar, Typography, useMediaQuery, useTheme } from '@mui/material';
 import { useNavigate } from 'react-router-dom';
 
 const NavBar = () => {
   const token = localStorage.getItem('token');
   const navigate = useNavigate();
+
+  const theme = useTheme();
+  const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
 
   const handleLogout = () => {
     localStorage.removeItem('token');
@@ -15,7 +18,7 @@ const NavBar = () => {
       position="static"
       sx={{
         backgroundColor: 'var(--primary-color)',
-        padding: '0.5rem 1rem',
+        padding: isMobile ? '0.5rem' : '0.5rem 1rem',
         boxShadow: 'none',
       }}
     >
@@ -23,39 +26,65 @@ const NavBar = () => {
         disableGutters
         sx={{
           display: 'flex',
+          flexDirection: isMobile ? 'column' : 'row',
           justifyContent: 'space-between',
-          alignItems: 'center',
-          gap: '2rem',
+          alignItems: isMobile ? 'stretch' : 'center',
+          gap: isMobile ? '0.5rem' : '2rem',
         }}
       >
         <Typography
           onClick={() => navigate('/recipes')}
           sx={{
-            fontSize: '2rem',
+            fontSize: isMobile ? '1.5rem' : '2rem',
             fontWeight: 600,
             color: 'white',
             cursor: 'pointer',
+            textAlign: isMobile ? 'center' : 'left',
           }}
         >
           Recetas
         </Typography>
 
-        <div style={{ display: 'flex', gap: '1rem' }}>
+        <div
+          style={{
+            display: 'flex',
+            flexDirection: isMobile ? 'column' : 'row',
+            alignItems: isMobile ? 'stretch' : 'center',
+            gap: '0.5rem',
+            width: isMobile ? '100%' : 'auto',
+          }}
+        >
           {!token ? (
             <>
-              <button className="btn btn-secondary" onClick={() => navigate('/login')}>
+              <button
+                className="btn btn-secondary"
+                onClick={() => navigate('/login')}
+                style={{ width: isMobile ? '100%' : 'auto' }}
+              >
                 Iniciar Sesión
               </button>
-              <button className="btn btn-secondary" onClick={() => navigate('/register')}>
+              <button
+                className="btn btn-secondary"
+                onClick={() => navigate('/register')}
+                style={{ width: isMobile ? '100%' : 'auto' }}
+              >
                 Registrar
               </button>
             </>
           ) : (
             <>
-              <button className="btn btn-secondary" onClick={() => navigate('/recipes/new')}>
+              <button
+                className="btn btn-secondary"
+                onClick={() => navigate('/recipes/new')}
+                style={{ width: isMobile ? '100%' : 'auto' }}
+              >
                 Nueva receta
               </button>
-              <button className="btn btn-primary" onClick={handleLogout}>
+              <button
+                className="btn btn-primary"
+                onClick={handleLogout}
+                style={{ width: isMobile ? '100%' : 'auto' }}
+              >
                 Cerrar Sesión
               </button>
             </>
