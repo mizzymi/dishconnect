@@ -1,0 +1,16 @@
+<h2>Lista de Recetas</h2>
+
+<div *ngIf="recipes.length === 0">
+  No hay recetas aún.
+</div>
+
+<mat-card *ngFor="let recipe of recipes" style="margin-bottom: 16px;">
+  <mat-card-title>{{ recipe.title }}</mat-card-title>
+  <mat-card-subtitle>Dificultad: {{ recipe.difficulty }}</mat-card-subtitle>
+  <mat-card-content>
+    <p>{{ recipe.description }}</p>
+  </mat-card-content>
+  <mat-card-actions>
+    <a [routerLink]="['/recipes', recipe._id]">Ver detalle</a>
+  </mat-card-actions>
+</mat-card>

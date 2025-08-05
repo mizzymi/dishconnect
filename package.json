@@ -1,0 +1,15 @@
+{
+    "private": true,
+    "workspaces": [
+        "backend/*",
+        "frontend/*"
+    ],
+    "scripts": {
+        "start": "concurrently -n API,FRONT \"yarn workspace mizzymi-api start\" \"yarn workspace mizzymi-studios start\"",
+        "test": "yarn workspace mizzymi-studios test"
+    },
+    "devDependencies": {
+        "concurrently": "^9.2.0",
+        "madge": "^8.0.0"
+    }
+}

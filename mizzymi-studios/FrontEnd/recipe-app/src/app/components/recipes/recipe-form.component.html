@@ -1,0 +1,147 @@
+<form [formGroup]="recipeForm" (ngSubmit)="submit()" class="recipe-form">
+  <!-- Title -->
+  <mat-form-field appearance="fill" class="full-width">
+    <mat-label>Title</mat-label>
+    <input matInput formControlName="title" placeholder="Enter recipe title" />
+    <mat-error *ngIf="recipeForm.get('title')?.hasError('required')">
+      Title is required
+    </mat-error>
+  </mat-form-field>
+
+  <!-- Description -->
+  <mat-form-field appearance="fill" class="full-width">
+    <mat-label>Description</mat-label>
+    <textarea matInput formControlName="description" rows="3"></textarea>
+  </mat-form-field>
+
+  <!-- Ingredients -->
+  <section>
+    <h3>Ingredients</h3>
+    <div
+      formArrayName="ingredients"
+      cdkDropList
+      (cdkDropListDropped)="dropIngredient($event)"
+    >
+      <div
+        *ngFor="let ing of ingredients.controls; let i = index"
+        [formControl]="ing"
+        cdkDrag
+        class="drag-item"
+      >
+        <mat-form-field appearance="fill" class="full-width">
+          <input matInput [formControl]="ing" placeholder="Ingredient" />
+          <mat-error *ngIf="ing.hasError('required')">Required</mat-error>
+        </mat-form-field>
+        <button
+          mat-icon-button
+          color="warn"
+          type="button"
+          (click)="removeIngredient(i)"
+        >
+          <mat-icon>delete</mat-icon>
+        </button>
+      </div>
+    </div>
+    <button mat-stroked-button type="button" (click)="addIngredient()">
+      Add Ingredient
+    </button>
+  </section>
+
+  <!-- Steps -->
+  <section>
+    <h3>Steps</h3>
+    <div
+      formArrayName="steps"
+      cdkDropList
+      (cdkDropListDropped)="dropStep($event)"
+    >
+      <div
+        *ngFor="let step of steps.controls; let i = index"
+        [formControl]="step"
+        cdkDrag
+        class="drag-item"
+      >
+        <mat-form-field appearance="fill" class="full-width">
+          <textarea
+            matInput
+            [formControl]="step"
+            placeholder="Step description"
+            rows="2"
+          ></textarea>
+          <mat-error *ngIf="step.hasError('required')">Required</mat-error>
+        </mat-form-field>
+        <button
+          mat-icon-button
+          color="warn"
+          type="button"
+          (click)="removeStep(i)"
+        >
+          <mat-icon>delete</mat-icon>
+        </button>
+      </div>
+    </div>
+    <button mat-stroked-button type="button" (click)="addStep()">
+      Add Step
+    </button>
+  </section>
+
+  <!-- Difficulty -->
+  <mat-form-field appearance="fill" class="full-width">
+    <mat-label>Difficulty</mat-label>
+    <mat-select formControlName="difficulty">
+      <mat-option *ngFor="let diff of difficultyOptions" [value]="diff">
+        {{ diff | titlecase }}
+      </mat-option>
+    </mat-select>
+  </mat-form-field>
+
+  <!-- Tags -->
+  <mat-form-field appearance="fill" class="full-width">
+    <mat-label>Tags</mat-label>
+    <mat-chip-list #chipList aria-label="Recipe tags">
+      <mat-chip
+        *ngFor="let tag of selectedTags"
+        [selectable]="true"
+        [removable]="true"
+        (removed)="removeTag(tag)"
+      >
+        {{ tag }}
+        <mat-icon matChipRemove>cancel</mat-icon>
+      </mat-chip>
+    </mat-chip-list>
+
+    <input
+      [formControl]="tagCtrl"
+      [matAutocomplete]="auto"
+      [matChipInputFor]="chipList"
+      [matChipInputSeparatorKeyCodes]="separatorKeysCodes"
+      (matChipInputTokenEnd)="addTag($event)"
+    />
+
+    <mat-autocomplete
+      #auto="matAutocomplete"
+      (optionSelected)="selectTag($event)"
+    >
+      <mat-option *ngFor="let tag of filteredTags | async" [value]="tag">{{
+        tag
+      }}</mat-option>
+    </mat-autocomplete>
+  </mat-form-field>
+
+  <!-- Image Upload -->
+  <mat-form-field appearance="fill" class="full-width">
+    <mat-label>Recipe Image</mat-label>
+    <input type="file" accept="image/*" (change)="onImageSelected($event)" />
+  </mat-form-field>
+
+  <!-- Preview -->
+  <img
+    *ngIf="imagePreview"
+    [src]="imagePreview"
+    alt="Image preview"
+    style="max-height: 200px; margin-top: 10px"
+  />
+
+  <!-- Submit -->
+  <button mat-raised-button color="primary" type="submit">Submit Recipe</button>
+</form>

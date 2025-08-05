@@ -1,0 +1,53 @@
+<div *ngIf="recipe; else loading">
+  <h2>{{ recipe.title }}</h2>
+  <p>By: {{ recipe.author.username || "Unknown" }}</p>
+
+  <img
+    *ngIf="recipe.imageUrl"
+    [src]="recipe.imageUrl"
+    alt="{{ recipe.title }}"
+    style="max-width: 100%; max-height: 350px"
+  />
+
+  <mat-chip-list
+    *ngIf="recipe.tags?.length"
+    aria-label="Recipe tags"
+    #chipList="matChipList"
+  >
+    <mat-chip *ngFor="let tag of recipe.tags">{{ tag }}</mat-chip>
+  </mat-chip-list>
+
+  <p><strong>Difficulty:</strong> {{ recipe.difficulty }}</p>
+
+  <h3>Ingredients</h3>
+  <ul>
+    <li *ngFor="let ing of recipe.ingredients">{{ ing }}</li>
+  </ul>
+
+  <h3>Steps</h3>
+  <ol>
+    <li *ngFor="let step of recipe.steps">{{ step }}</li>
+  </ol>
+
+  <h3>Summary</h3>
+  <p *ngIf="recipe.summary; else noSummary">{{ recipe.summary }}</p>
+  <ng-template #noSummary><p>No summary available.</p></ng-template>
+
+  <button
+    mat-raised-button
+    color="primary"
+    (click)="generateSummary()"
+    [disabled]="loadingSummary"
+  >
+    {{ loadingSummary ? "Generating..." : "Generate Summary with AI" }}
+  </button>
+  <p style="color: #c50000" *ngIf="summaryError">{{ summaryError }}</p>
+
+  <button mat-stroked-button color="accent" (click)="toggleFavorite()">
+    {{ isFavorite ? "Remove from Favorites" : "Add to Favorites" }}
+  </button>
+</div>
+
+<ng-template #loading>
+  <p>Loading...</p>
+</ng-template>
