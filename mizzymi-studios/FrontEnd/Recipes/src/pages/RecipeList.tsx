@@ -69,8 +69,8 @@ export const RecipeList = () => {
       {filteredRecipes.length === 0 && (
         <p>No se encontraron recetas con los filtros seleccionados.</p>
       )}
-
-      {filteredRecipes.map((r) => (
+      <div className="grid">
+{filteredRecipes.map((r) => (
         <div
           key={r._id}
           className="p-1 mb-2"
@@ -96,6 +96,7 @@ export const RecipeList = () => {
           <button className="btn btn-primary mt-1">Ver receta</button>
         </div>
       ))}
+      </div>
     </div>
   );
 };
