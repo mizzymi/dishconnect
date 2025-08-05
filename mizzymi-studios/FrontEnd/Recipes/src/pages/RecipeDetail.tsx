@@ -1,17 +1,27 @@
 import { useEffect } from 'react';
 import { useParams } from 'react-router-dom';
 import { useAppDispatch, useAppSelector } from '../hooks/useRedux';
-import { fetchRecipe } from '../features/recipes/recipeSlice';
+import { fetchRecipe, fetchRelatedRecipes } from '../features/recipes/recipeSlice';
+import { useNavigate } from 'react-router-dom';
 
 export const RecipeDetail = () => {
   const { id } = useParams();
   const dispatch = useAppDispatch();
-  const { current, loading, error } = useAppSelector(state => state.recipes);
+  const { current, loading, error, related } = useAppSelector(state => state.recipes);
   const backendBaseUrl = import.meta.env.VITE_BACKEND_URL;
+  const navigate = useNavigate();
 
   useEffect(() => {
     if (id) dispatch(fetchRecipe(id));
   }, [id, dispatch]);
+
+  useEffect(() => {
+    if (current?.tags?.length) {
+      const tagNames = current.tags.map(tag => (typeof tag === 'string' ? tag : tag.name));
+      dispatch(fetchRelatedRecipes(tagNames));
+    }
+  }, [current, dispatch]);
+
 
   if (loading) return <div className="loader" />;
   if (error || !current) return <p className="text-error">Error al cargar la receta.</p>;
@@ -55,6 +65,41 @@ export const RecipeDetail = () => {
 
       <h3 className="text-subheading">Resumen</h3>
       <p>{current.summary || 'No hay resumen disponible.'}</p>
+
+      {related.length > 0 && (
+        <>
+          <h3 className="text-subheading">Recomendaciones</h3>
+          <div className="grid">
+            {related.slice(0, 3).map((recipe) => (
+              <div
+                key={recipe._id}
+                onClick={() => navigate(`/recipes/${recipe._id}`)}
+                style={{
+                  cursor: 'pointer',
+                  background: '#fff',
+                  padding: '1rem',
+                  borderRadius: '0.5rem',
+                  boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
+                }}
+              >
+                <img
+                  src={`${backendBaseUrl}${recipe.imageUrl}`}
+                  alt={recipe.title}
+                  style={{
+                    width: '100%',
+                    height: '150px',
+                    objectFit: 'cover',
+                    borderRadius: '0.5rem',
+                    marginBottom: '0.5rem',
+                  }}
+                />
+                <h4 style={{ fontSize: '1.1rem', marginBottom: '0.2rem' }}>{recipe.title}</h4>
+                <small>Dificultad: {recipe.difficulty}</small>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
     </div>
   );
 };

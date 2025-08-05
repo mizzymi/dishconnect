@@ -7,6 +7,7 @@ interface RecipeState {
   current: Recipe | null;
   loading: boolean;
   error: string | null;
+  related: Recipe[];
 }
 
 const initialState: RecipeState = {
@@ -14,6 +15,7 @@ const initialState: RecipeState = {
   current: null,
   loading: false,
   error: null,
+  related: [],
 };
 
 export const fetchRecipe = createAsyncThunk(
@@ -24,12 +26,28 @@ export const fetchRecipe = createAsyncThunk(
   }
 );
 
+export const fetchRelatedRecipes = createAsyncThunk(
+  'recipes/fetchRelatedRecipes',
+  async (tags: string[]) => {
+    const query = tags.map(tag => `tags=${encodeURIComponent(tag)}`).join('&');
+    const response = await fetch(`${import.meta.env.VITE_BACKEND_URL}/api/recipes?${query}`);
+    if (!response.ok) throw new Error('Error al cargar recomendaciones');
+    return await response.json();
+  }
+);
+
 export const recipeSlice = createSlice({
   name: 'recipes',
   initialState,
   reducers: {},
   extraReducers: builder => {
     builder
+      .addCase(fetchRelatedRecipes.fulfilled, (state, action) => {
+        state.related = action.payload.filter(
+          (recipe: { _id: string | undefined; }) => recipe._id !== state.current?._id
+        ); 
+      })
+
       .addCase(fetchRecipe.pending, state => {
         state.loading = true;
         state.error = null;
