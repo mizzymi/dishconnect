@@ -12,6 +12,7 @@ router.get('/', protect, async (req, res) => {
       .sort({ isRead: 1, createdAt: -1 })
       .limit(200)
       .populate('recipe', 'title')
+      .populate('fromUser', 'username')
       .lean();
     res.json(items);
   } catch (e) {

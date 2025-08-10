@@ -5,6 +5,7 @@ import { fetchRecipe, fetchRelatedRecipes } from '../features/recipes/recipeSlic
 import { useNavigate } from 'react-router-dom';
 import StarRating from '../components/StarRating';
 import Comments from '../components/Comments';
+import SaveButton from '../components/SaveButton';
 
 export const RecipeDetail = () => {
   const { id } = useParams();
@@ -31,8 +32,12 @@ export const RecipeDetail = () => {
   return (
     <div className="recipe-detail">
       <h2 className="text-heading">{current.title}</h2>
-      <StarRating recipeId={current._id} initialAvg={Number(current.avgRating)||0} />
-      <p className="text-subtle">Por: {current.author?.username || 'Desconocido'}</p>
+      <StarRating recipeId={current._id} initialAvg={Number(current.avgRating) || 0} />
+      <p className="text-subtle">Por:
+        <span className="link" onClick={() => navigate(`/u/${current.author?._id}`)}>
+          @{current.author?.username}
+        </span>
+      </p>
 
       {current.imageUrl && (
         <img
@@ -65,7 +70,9 @@ export const RecipeDetail = () => {
           <li key={idx}>{step}</li>
         ))}
       </ol>
-      
+
+      <SaveButton recipeId={current._id} />
+
       <h3 className="text-subheading">Comentarios</h3>
       <Comments recipeId={current._id} />
 

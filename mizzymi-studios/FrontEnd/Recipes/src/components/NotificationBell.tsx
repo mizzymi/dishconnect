@@ -5,51 +5,19 @@ import { useNavigate } from 'react-router-dom';
 
 type Noti = {
   _id: string;
-  type: 'comment' | 'rating';
+  type: 'comment' | 'rating' | 'friend_request' | 'friend_accept';
   message: string;
   isRead: boolean;
   createdAt: string;
   recipe?: { _id: string; title: string };
+  fromUser?: { _id: string; username?: string }; // <- añade esto (populate opcional)
 };
-
-function ConfirmModal({
-  open,
-  title = 'Confirmar acción',
-  message,
-  confirmText = 'Confirmar',
-  cancelText = 'Cancelar',
-  onConfirm,
-  onCancel
-}: {
-  open: boolean;
-  title?: string;
-  message: string;
-  confirmText?: string;
-  cancelText?: string;
-  onConfirm: () => void;
-  onCancel: () => void;
-}) {
-  if (!open) return null;
-  return (
-    <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label={title}>
-      <div className="modal">
-        <h4>{title}</h4>
-        <p>{message}</p>
-        <div className="actions">
-          <button className="btn btn-secondary" onClick={onCancel}>{cancelText}</button>
-          <button className="btn btn-primary" onClick={onConfirm}>{confirmText}</button>
-        </div>
-      </div>
-    </div>
-  );
-}
 
 export default function NotificationBell() {
   const [items, setItems] = useState<Noti[]>([]);
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
 
-  const [confirmState, setConfirmState] = useState<null | { mode: 'read' | 'all'; id?: string }>(null);
   const toast = useToast();
 
   const load = async () => {
@@ -69,16 +37,6 @@ export default function NotificationBell() {
 
   const unread = items.filter(i => !i.isRead).length;
 
-  const markAll = async () => {
-    try {
-      await api.patch('/notifications/read-all');
-      await load();
-      toast.showToast('Notificaciones marcadas como leídas', 'success');
-    } catch {
-      toast.showToast('No se pudieron marcar como leídas', 'error');
-    }
-  };
-
   const delOne = async (id: string) => {
     try {
       await api.delete(`/notifications/${id}`);
@@ -89,41 +47,57 @@ export default function NotificationBell() {
     }
   };
 
-  const delRead = async () => {
-    try {
-      await api.delete('/notifications/read');
-      await load();
-      toast.showToast('Leídas eliminadas', 'success');
-    } catch {
-      toast.showToast('No se pudieron borrar las leídas', 'error');
-    }
-  };
-
-  const delAll = async () => {
-    try {
-      await api.delete('/notifications');
-      setItems([]);
-      toast.showToast('Todas las notificaciones eliminadas', 'success');
-    } catch {
-      toast.showToast('No se pudieron borrar todas', 'error');
-    }
-  };
-
   const navigate = useNavigate();
 
   const openNotification = async (n: Noti) => {
     try {
+      // optimista: marca leída en UI ya
+      setItems(prev => prev.map(i => i._id === n._id ? { ...i, isRead: true } : i));
       await api.patch(`/notifications/${n._id}/read`);
-      setItems(prev =>
-        prev.map(item => item._id === n._id ? { ...item, isRead: true } : item)
-      );
 
-      if (n.type === 'comment' && n.recipe?._id) {
-        navigate(`/recipes/${n.recipe._id}`);
+      // resolver id de usuario si fromUser puede venir como string u objeto
+      const fromId = typeof n.fromUser === 'string' ? n.fromUser : n.fromUser?._id;
+
+      switch (n.type) {
+        case 'comment':
+          if (n.recipe?._id) {
+            navigate(`/recipes/${n.recipe._id}#comments`);
+            setOpen(false);
+            return;
+          }
+          break;
+
+        case 'rating':
+          if (n.recipe?._id) {
+            navigate(`/recipes/${n.recipe._id}`);
+            setOpen(false);
+            return;
+          }
+          break;
+
+        case 'friend_request':
+        case 'friend_accept':
+          if (fromId) {
+            navigate(`/u/${fromId}`);
+            setOpen(false);
+            return;
+          } else {
+            // si no vino el fromUser, manda al panel como fallback
+            navigate('/panel');
+            setOpen(false);
+            return;
+          }
+
+        default:
+          break;
       }
-      // Aquí puedes añadir más casos según el tipo de notificación
+
+      // si llegamos aquí, no había destino claro
+      toast.showToast('No se encontró destino para esta notificación', 'info');
     } catch (err) {
-      
+      // revert si falló el patch
+      setItems(prev => prev.map(i => i._id === n._id ? { ...i, isRead: n.isRead } : i));
+      toast.showToast('No se pudo abrir la notificación', 'error');
     }
   };
 
@@ -142,7 +116,7 @@ export default function NotificationBell() {
         aria-label="Notificaciones"
         title="Notificaciones"
       >
-        <img src="/icons/notification.png"/>
+        <img src="/notification.png" />
         {unread > 0 && <span className="notif__badge">{unread}</span>}
       </button>
 
@@ -150,23 +124,6 @@ export default function NotificationBell() {
         <div className="notif__menu" role="dialog" aria-label="Notificaciones">
           <div className="notif__header">
             <strong>Notificaciones</strong>
-            <div style={{ display: 'flex', gap: 8 }}>
-              <button className="btn btn-ghost" onClick={markAll} title="Marcar todas como leídas">Marcar leídas</button>
-              <button
-                className="btn btn-ghost"
-                onClick={() => setConfirmState({ mode: 'read' })}
-                title="Borrar leídas"
-              >
-                Borrar leídas
-              </button>
-              <button
-                className="btn btn-ghost"
-                onClick={() => setConfirmState({ mode: 'all' })}
-                title="Vaciar todo"
-              >
-                Vaciar
-              </button>
-            </div>
           </div>
 
           <div className="notif__items">
@@ -178,17 +135,24 @@ export default function NotificationBell() {
                 onClick={() => openNotification(n)}
                 style={{ cursor: 'pointer', display: 'flex', justifyContent: 'space-between', gap: 8 }}
               >
-                <div>
-                  <div className="notif-item__time">{new Date(n.createdAt).toLocaleString()}</div>
-                  <div>{n.message}</div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                  {!n.isRead && <span className="notif-dot" />}
+                  <div>
+                    <div className="notif-item__time">{new Date(n.createdAt).toLocaleString()}</div>
+                    <div>
+                      {n.type === 'friend_request' && <>Solicitud de <b>@{n.fromUser?.username || 'usuario'}</b></>}
+                      {n.type === 'friend_accept' && <>Aceptada por <b>@{n.fromUser?.username || 'usuario'}</b></>}
+                      {(n.type === 'comment' || n.type === 'rating') && <>{n.message}</>}
+                    </div>
+                  </div>
                 </div>
                 <button
-                  className="btn-trash btn-ghost"
+                  className="btn-trash"
                   aria-label="Borrar notificación"
                   title="Borrar"
                   onClick={(e) => { e.stopPropagation(); delOne(n._id); }}
                 >
-                  🗑
+                  <img src="/trash.svg" />
                 </button>
               </div>
             ))}
@@ -196,25 +160,6 @@ export default function NotificationBell() {
           </div>
         </div>
       )}
-
-      {/* Modal de confirmación */}
-      <ConfirmModal
-        open={!!confirmState}
-        title={confirmState?.mode === 'all' ? 'Vaciar notificaciones' : 'Borrar leídas'}
-        message={
-          confirmState?.mode === 'all'
-            ? '¿Vaciar todas las notificaciones? Esta acción no se puede deshacer.'
-            : '¿Borrar todas las notificaciones leídas?'
-        }
-        confirmText="Confirmar"
-        cancelText="Cancelar"
-        onCancel={() => setConfirmState(null)}
-        onConfirm={async () => {
-          if (confirmState?.mode === 'all') await delAll();
-          else await delRead();
-          setConfirmState(null);
-        }}
-      />
     </div>
   );
 }

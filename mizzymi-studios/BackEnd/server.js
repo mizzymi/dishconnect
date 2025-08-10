@@ -75,6 +75,7 @@ app.use('/api/recipes', require('./routes/recipes'));
 app.use('/api/notifications', require('./routes/notifications'));
 app.use('/api/auth', require('./routes/auth'));
 app.use('/api/tags', require('./routes/tags'));
+app.use('/api/users', require('./routes/users'));
 
 // Manejador de errores (último)
 app.use((err, _req, res, _next) => {

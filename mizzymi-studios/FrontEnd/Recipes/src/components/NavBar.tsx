@@ -92,6 +92,13 @@ const NavBar = () => {
                 Nueva receta
               </button>
               <button
+                className="btn btn-secondary"
+                onClick={() => navigate('/panel')}
+                style={{ width: isMobile ? '100%' : 'auto' }}
+              >
+                Mi Panel
+              </button>
+              <button
                 className="btn btn-primary"
                 onClick={handleLogout}
                 style={{ width: isMobile ? '100%' : 'auto' }}

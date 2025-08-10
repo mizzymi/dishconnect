@@ -1,6 +1,5 @@
-export interface User {
+// ===== USERS =====
+export interface UserLite {
   _id: string;
   username: string;
-  email: string;
-  favorites?: string[];
 }

@@ -14,20 +14,25 @@ const generateToken = (id) => {
 
 // @route POST /api/auth/register
 router.post('/register', async (req, res) => {
-  const { username, email, password } = req.body;
   try {
-    let user = await User.findOne({ email });
-    if (user) return res.status(400).json({ message: 'User already exists' });
-    user = new User({ username, email, password });
-    await user.save();
-    res.status(201).json({
-      _id: user._id,
-      username: user.username,
-      email: user.email,
-      token: generateToken(user._id),
+    const rawUsername = req.body.username.trim().replace(/\s+/g, ' ');
+    const usernameLower = rawUsername.toLowerCase();
+
+    const existing = await User.findOne({ usernameLower });
+    if (existing) {
+      return res.status(400).json({ message: 'El nombre de usuario ya está en uso' });
+    }
+
+    const user = new User({
+      username: rawUsername,
+      email: req.body.email,
+      password: req.body.password, // aquí aplicar hash
     });
-  } catch (error) {
-    res.status(500).json({ message: 'Server error' });
+
+    await user.save();
+    res.status(201).json(user);
+  } catch (e) {
+    res.status(500).json({ message: 'Error al registrar usuario' });
   }
 });
 
