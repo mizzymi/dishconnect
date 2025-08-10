@@ -7,6 +7,7 @@ import App from './App';
 import NavBar from './components/NavBar';
 import { Container } from '@mui/material';
 import './index.css'
+import { ToastProvider } from './components/ToastProvider';
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
@@ -14,9 +15,18 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
       <BrowserRouter>
         <NavBar />
         <Container sx={{ mt: 4 }}>
-          <App />
+          <ToastProvider>
+            <App />
+          </ToastProvider>
         </Container>
       </BrowserRouter>
     </Provider>
   </React.StrictMode>
 );
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/service-worker.js')
+      .catch(err => console.error('Error al registrar Service Worker:', err));
+  });
+}

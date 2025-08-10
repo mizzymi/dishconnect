@@ -3,12 +3,14 @@ import { useParams } from 'react-router-dom';
 import { useAppDispatch, useAppSelector } from '../hooks/useRedux';
 import { fetchRecipe, fetchRelatedRecipes } from '../features/recipes/recipeSlice';
 import { useNavigate } from 'react-router-dom';
+import StarRating from '../components/StarRating';
+import Comments from '../components/Comments';
 
 export const RecipeDetail = () => {
   const { id } = useParams();
   const dispatch = useAppDispatch();
   const { current, loading, error, related } = useAppSelector(state => state.recipes);
-  const backendBaseUrl = import.meta.env.VITE_BACKEND_URL;
+  const backendBaseUrl = 'https://backendrecipes.reimii.com';
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -29,6 +31,7 @@ export const RecipeDetail = () => {
   return (
     <div className="recipe-detail">
       <h2 className="text-heading">{current.title}</h2>
+      <StarRating recipeId={current._id} initialAvg={Number(current.avgRating)||0} />
       <p className="text-subtle">Por: {current.author?.username || 'Desconocido'}</p>
 
       {current.imageUrl && (
@@ -62,9 +65,9 @@ export const RecipeDetail = () => {
           <li key={idx}>{step}</li>
         ))}
       </ol>
-
-      <h3 className="text-subheading">Resumen</h3>
-      <p>{current.summary || 'No hay resumen disponible.'}</p>
+      
+      <h3 className="text-subheading">Comentarios</h3>
+      <Comments recipeId={current._id} />
 
       {related.length > 0 && (
         <>

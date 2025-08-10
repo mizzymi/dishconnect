@@ -2,7 +2,9 @@ import { useEffect, useState } from 'react';
 import type { Recipe } from '../models/recipe';
 import api from '../api/axios';
 import { useNavigate } from 'react-router-dom';
-import { FiltrosComponent } from '../components/FiltrosComponent'; // importa tu componente
+import { FiltrosComponent } from '../components/FiltrosComponent';
+import StarRating from '../components/StarRating';
+import { useToast } from '../components/ToastProvider';
 
 export const RecipeList = () => {
   const [recipes, setRecipes] = useState<Recipe[]>([]);
@@ -12,23 +14,26 @@ export const RecipeList = () => {
   const [tagFilter, setTagFilter] = useState<string[]>([]);
   const [searchText, setSearchText] = useState<string>('');
   const navigate = useNavigate();
+  const toast = useToast();
 
   useEffect(() => {
     setLoading(true);
     api.get('/recipes')
       .then(res => {
-        if (Array.isArray(res.data)) {
+        if (Array.isArray(res.data?.items)) {
+          // si backend devuelve { items, total }, usa items
+          setRecipes(res.data.items);
+        } else if (Array.isArray(res.data)) {
           setRecipes(res.data);
         } else {
-          console.error('Expected an array but got:', res.data);
+          console.error('Expected an array or items[] but got:', res.data);
           setRecipes([]);
         }
       })
-      .catch(() => alert('Error loading recipes'))
+      .catch(() => toast.showToast('Error cargando recetas', 'error'))
       .finally(() => setLoading(false));
   }, []);
 
-  // Filtro final con búsqueda incluida
   const filteredRecipes = recipes.filter(r =>
     (difficultyFilter ? r.difficulty === difficultyFilter : true) &&
     (maxStepsFilter === '' || r.steps.length <= Number(maxStepsFilter)) &&
@@ -46,7 +51,7 @@ export const RecipeList = () => {
     recipes.flatMap(r => r.tags?.map(tag => typeof tag === 'string' ? tag : tag.name) || [])
   )).sort();
 
-  const backendBaseUrl = import.meta.env.VITE_BACKEND_URL;
+  const backendBaseUrl = 'https://backendrecipes.reimii.com';
 
   if (loading) return <div className="loader" />;
 
@@ -70,32 +75,33 @@ export const RecipeList = () => {
         <p>No se encontraron recetas con los filtros seleccionados.</p>
       )}
       <div className="grid">
-{filteredRecipes.map((r) => (
-        <div
-          key={r._id}
-          className="p-1 mb-2 flex"
-          style={{
-            backgroundColor: 'white',
-            borderRadius: '0.5rem',
-            boxShadow: '0 0.2rem 0.5rem rgba(0,0,0,0.1)',
-            cursor: 'pointer',
-          }}
-          onClick={() => navigate(`/recipes/${r._id}`)}
-        >
-          <div className='flexlaterl'>
-            <img
-              src={`${backendBaseUrl}${r.imageUrl}`}
-              alt={r.title}
-              className="recipe-img"
-            />
-            <h3 className="text-subheading">{r.title}</h3>
+        {filteredRecipes.map((r) => (
+          <div
+            key={r._id}
+            className="p-1 mb-2 flex"
+            style={{
+              backgroundColor: 'white',
+              borderRadius: '0.5rem',
+              boxShadow: '0 0.2rem 0.5rem rgba(0,0,0,0.1)',
+              cursor: 'pointer',
+            }}
+            onClick={() => navigate(`/recipes/${r._id}`)}
+          >
+            <div className='flexlaterl'>
+              <img
+                src={`${backendBaseUrl}${r.imageUrl}`}
+                alt={r.title}
+                className="recipe-img"
+              />
+              <h3 className="text-subheading">{r.title}</h3>
+            </div>
+            <p className="text-body">{r.description}</p>
+            <p><strong>Pasos:</strong> {r.steps.length}</p>
+            <p><strong>Etiquetas:</strong> {r.tags?.map(t => typeof t === 'string' ? t : t.name).join(', ')}</p>
+            <StarRating recipeId={r._id} initialAvg={Number(r.avgRating) || 0} />
+            <button className="btn btn-primary mt-1">Ver receta</button>
           </div>
-          <p className="text-body">{r.description}</p>
-          <p><strong>Pasos:</strong> {r.steps.length}</p>
-          <p><strong>Etiquetas:</strong> {r.tags?.map(t => typeof t === 'string' ? t : t.name).join(', ')}</p>
-          <button className="btn btn-primary mt-1">Ver receta</button>
-        </div>
-      ))}
+        ))}
       </div>
     </div>
   );

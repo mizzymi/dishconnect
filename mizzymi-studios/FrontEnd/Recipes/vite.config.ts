@@ -1,7 +1,6 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import path from 'path';
-import { env } from 'process';
 
 export default defineConfig({
   plugins: [react()],
@@ -14,7 +13,7 @@ export default defineConfig({
     port: 5173,
     proxy: {
       '/api': {
-        target: env.VITE_BACKEND_URL || 'http://localhost:5000',
+        target: 'https://backendrecipes.reimii.com:30082',
         changeOrigin: true,
         secure: false,
       },

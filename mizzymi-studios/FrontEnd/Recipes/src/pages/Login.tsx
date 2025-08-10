@@ -2,27 +2,24 @@ import { useForm, Controller } from 'react-hook-form';
 import { useAppDispatch } from '../hooks/useRedux';
 import { login } from '../features/auth/authSlice';
 import { useNavigate } from 'react-router-dom';
+import { useToast } from '../components/ToastProvider';
 
-type LoginForm = {
-  email: string;
-  password: string;
-};
+type LoginForm = { email: string; password: string; };
 
 export const Login = () => {
-  const {
-    control,
-    handleSubmit,
-    formState: { errors },
-  } = useForm<LoginForm>();
+  const { control, handleSubmit, formState: { errors } } = useForm<LoginForm>();
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
+  const toast = useToast();
 
   const onSubmit = async (data: LoginForm) => {
     try {
-      await dispatch(login(data)).unwrap(); // espera que login sea un createAsyncThunk
+      await dispatch(login(data)).unwrap();
+      toast.showToast('¡Bienvenido!', 'success');
       navigate('/');
-    } catch {
-      alert('Login failed');
+    } catch (e: any) {
+      const msg = e?.message || 'No se pudo iniciar sesión';
+      toast.showToast(msg, 'error');
     }
   };
 
@@ -30,6 +27,7 @@ export const Login = () => {
     <form onSubmit={handleSubmit(onSubmit)} className="p-2">
       <h2 className="text-heading">Iniciar sesión</h2>
 
+      <label>Email</label>
       <Controller
         name="email"
         control={control}
@@ -42,26 +40,20 @@ export const Login = () => {
         )}
       />
 
+      <label>Contraseña</label>
       <Controller
         name="password"
         control={control}
         rules={{ required: 'Contraseña requerida' }}
         render={({ field }) => (
           <>
-            <input
-              {...field}
-              type="password"
-              placeholder="Contraseña"
-              className="input"
-            />
+            <input {...field} type="password" placeholder="Contraseña" className="input" />
             {errors.password && <p className="text-error">{errors.password.message}</p>}
           </>
         )}
       />
 
-      <button type="submit" className="btn btn-primary mt-2">
-        Iniciar sesión
-      </button>
+      <button type="submit" className="btn btn-primary mt-2">Iniciar sesión</button>
     </form>
   );
 };

@@ -1,3 +1,4 @@
+import { Padding } from '@mui/icons-material';
 import { useState } from 'react';
 import { useForm, Controller, useFieldArray } from 'react-hook-form';
 
@@ -13,13 +14,20 @@ type FormValues = {
 const difficulties = ['Fácil', 'Media', 'Difícil'];
 
 export const RecipeForm = () => {
-  const { control, handleSubmit, setValue, watch, reset } = useForm<FormValues>({
+  const {
+    control,
+    handleSubmit,
+    setValue,
+    watch,
+    reset,
+    formState: { errors },
+  } = useForm<FormValues>({
     defaultValues: {
       title: '',
       description: '',
       difficulty: 'Fácil',
       tags: [],
-      ingredients: [{ name: '' }],
+      ingredients: [],
       steps: [{ text: '' }],
     },
   });
@@ -27,48 +35,115 @@ export const RecipeForm = () => {
   const [tagInput, setTagInput] = useState('');
   const [imageFile, setImageFile] = useState<File | null>(null);
   const tags = watch('tags');
-
-  const [ingredientInput, setIngredientInput] = useState('');
   const ingredients = watch('ingredients').map(i => i.name);
+  const [ingredientInput, setIngredientInput] = useState('');
 
+  // ----------- INGREDIENTES ------------
   const handleAddIngredient = () => {
-    const trimmedInput = ingredientInput.trim();
-    if (trimmedInput && !ingredients.includes(trimmedInput)) {
-      setValue('ingredients', [...ingredients, trimmedInput].map(name => ({ name })));
+    const input = ingredientInput.trim();
+    if (!input) return;
+
+    const inputParts = input
+      .split(',')
+      .map(part => part.trim())
+      .filter(part => part.length > 0);
+
+    const existing = ingredients.map(i => i.toLowerCase());
+
+    const newIngredients = inputParts
+      .filter(name => !existing.includes(name.toLowerCase()))
+      .map(name => ({ name }));
+
+    if (newIngredients.length > 0) {
+      const updated = [
+        ...ingredients.map(name => ({ name })),
+        ...newIngredients,
+      ];
+      setValue('ingredients', updated);
       setIngredientInput('');
     }
   };
 
-  const handleDeleteIngredient = (ingredientToDelete: string) => {
-    setValue(
-      'ingredients',
-      ingredients.filter((ing) => ing !== ingredientToDelete).map(name => ({ name }))
-    );
+  const handleIngredientInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value;
+
+    if (value.includes(',')) {
+      const parts = value
+        .split(',')
+        .map(part => part.trim())
+        .filter(part => part.length > 0 && !ingredients.includes(part));
+
+      if (parts.length > 0) {
+        const updated = [
+          ...ingredients.map(name => ({ name })),
+          ...parts.map(name => ({ name })),
+        ];
+        setValue('ingredients', updated);
+      }
+
+      setIngredientInput('');
+    } else {
+      setIngredientInput(value);
+    }
   };
 
+  const handleDeleteIngredient = (ingredientToDelete: string) => {
+    const updated = ingredients
+      .filter(ing => ing !== ingredientToDelete)
+      .map(name => ({ name }));
+
+    setValue('ingredients', updated);
+  };
+
+  // ---------- TAGS --------------
+  const handleAddTag = () => {
+    const input = tagInput.trim();
+    if (!input) return;
+
+    const inputParts = input
+      .split(',')
+      .map(part => part.trim())
+      .filter(part => part.length > 0);
+
+    const newTags = inputParts.filter(tag => !tags.includes(tag));
+
+    if (newTags.length > 0) {
+      setValue('tags', [...tags, ...newTags]);
+      setTagInput('');
+    }
+  };
+
+  const handleTagInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value;
+
+    if (value.includes(',')) {
+      const parts = value
+        .split(',')
+        .map(part => part.trim())
+        .filter(part => part.length > 0 && !tags.includes(part));
+
+      if (parts.length > 0) {
+        setValue('tags', [...tags, ...parts]);
+      }
+
+      setTagInput('');
+    } else {
+      setTagInput(value);
+    }
+  };
+
+  const handleDeleteTag = (tagToDelete: string) => {
+    setValue('tags', tags.filter(tag => tag !== tagToDelete));
+  };
+
+  // ---------- PASOS ----------
   const {
     fields: stepFields,
     append: appendStep,
     remove: removeStep,
   } = useFieldArray({ control, name: 'steps' });
 
-  const handleAddTag = () => {
-    const trimmedTag = tagInput.trim();
-    if (trimmedTag && !tags.includes(trimmedTag)) {
-      setValue('tags', [...tags, trimmedTag]);
-      setTagInput('');
-    }
-  };
-
-  const handleDeleteTag = (tagToDelete: string) => {
-    setValue(
-      'tags',
-      tags.filter((tag) => tag !== tagToDelete)
-    );
-  };
-
   const onSubmit = async (data: FormValues) => {
-    // Limpiar ingredientes vacíos antes de enviar
     const cleanedIngredients = data.ingredients
       .map(i => i.name.trim())
       .filter(name => name !== '');
@@ -89,7 +164,7 @@ export const RecipeForm = () => {
     }
 
     try {
-      const res = await fetch('/api/recipes', {
+      const res = await fetch('https://backendrecipes.reimii.com/api/recipes', {
         method: 'POST',
         headers: {
           Authorization: `Bearer ${localStorage.getItem('token') || ''}`,
@@ -102,38 +177,51 @@ export const RecipeForm = () => {
         throw new Error(`Error: ${errorText}`);
       }
 
-      reset(); // limpia el formulario
+      reset();
       setImageFile(null);
     } catch (err) {
       console.error('Error al guardar receta:', err);
     }
   };
 
+
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="p-2">
       <h2>Crear Receta</h2>
-      <div className="flex">
-        <Controller
-          name="title"
-          control={control}
-          rules={{ required: 'Título requerido' }}
-          render={({ field }) => (
+
+      <h3>Titulo *</h3>
+      <Controller
+        name="title"
+        control={control}
+        rules={{ required: 'Este campo es obligatorio' }}
+        render={({ field }) => (
+          <>
             <input {...field} placeholder="Título" className="input" />
-          )}
-        />
+            {errors.title && <p className="error">{errors.title.message}</p>}
+          </>
+        )}
+      />
 
-        <Controller
-          name="description"
-          control={control}
-          render={({ field }) => (
+      <h3>Descripción *</h3>
+      <Controller
+        name="description"
+        control={control}
+        rules={{ required: 'Este campo es obligatorio' }}
+        render={({ field }) => (
+          <>
             <textarea {...field} rows={3} maxLength={500} placeholder="Descripción" className="input" />
-          )}
-        />
+            {errors.description && <p className="error">{errors.description.message}</p>}
+          </>
+        )}
+      />
 
-        <Controller
-          name="difficulty"
-          control={control}
-          render={({ field }) => (
+      <h3>Dificultad *</h3>
+      <Controller
+        name="difficulty"
+        control={control}
+        rules={{ required: 'Este campo es obligatorio' }}
+        render={({ field }) => (
+          <>
             <select {...field} className="input">
               {difficulties.map((level) => (
                 <option key={level} value={level}>
@@ -141,54 +229,57 @@ export const RecipeForm = () => {
                 </option>
               ))}
             </select>
-          )}
-        />
+            {errors.difficulty && <p className="error">{errors.difficulty.message}</p>}
+          </>
+        )}
+      />
 
-        <input
-          type="text"
-          value={tagInput}
-          onChange={(e) => setTagInput(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') {
-              e.preventDefault();
-              handleAddTag();
-            }
-          }}
-          placeholder="Añadir etiquetas separadas por un enter"
-          className="input"
-        />
+      <h3>Tags *</h3>
+      <input
+        type="text"
+        value={tagInput}
+        onChange={handleTagInputChange}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            handleAddTag();
+          }
+        }}
+        placeholder="Añadir etiquetas separadas por enter o comas"
+        className="input"
+      />
+      {/* No es obligatorio, no requiere validación */}
+      <div className="tag-container">
+        {tags.map((tag, index) => (
+          <span key={index} className="tag">
+            {tag}
+            <button type="button" onClick={() => handleDeleteTag(tag)} className="tag-delete">
+              &times;
+            </button>
+          </span>
+        ))}
+      </div>
 
-        <div className="tag-container">
-          {tags.map((tag, index) => (
-            <span key={index} className="tag">
-              {tag}
-              <button
-                type="button"
-                onClick={() => handleDeleteTag(tag)}
-                className="tag-delete"
-              >
-                &times;
-              </button>
-            </span>
-          ))}
-        </div>
+      <h3>Ingredientes *</h3>
+      <input
+        type="text"
+        value={ingredientInput}
+        onChange={handleIngredientInputChange}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            handleAddIngredient();
+          }
+        }}
+        placeholder="Añadir ingredientes separados por enter o comas"
+        className="input"
+      />
+      {ingredients.length === 0 && <p className="error">Debes añadir al menos un ingrediente</p>}
 
-        <label>Ingredientes</label>
-        <input
-          type="text"
-          value={ingredientInput}
-          onChange={(e) => setIngredientInput(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') {
-              e.preventDefault();
-              handleAddIngredient();
-            }
-          }}
-          placeholder="Añadir ingredientes separados por Enter"
-          className="input"
-        />
-        <div className="tag-container">
-          {ingredients.filter(i => i.trim() !== '').map((ingredient, index) => (
+      <div className="tag-container">
+        {ingredients
+          .filter(i => i.trim() !== '')
+          .map((ingredient, index) => (
             <span key={index} className="tag">
               {ingredient}
               <button
@@ -200,45 +291,58 @@ export const RecipeForm = () => {
               </button>
             </span>
           ))}
-        </div>
+      </div>
 
-        <h3>Pasos</h3>
-        {stepFields.map((field, index) => (
-          <div key={field.id} className="flex mb-1">
-            <Controller
-              name={`steps.${index}.text`}
-              control={control}
-              render={({ field }) => (
+      <h3>Pasos *</h3>
+      {stepFields.map((field, index) => (
+        <div key={field.id} className="flex mb-1">
+          <Controller
+            name={`steps.${index}.text`}
+            control={control}
+            rules={{ required: 'Este campo es obligatorio' }}
+            render={({ field }) => (
+              <>
                 <textarea {...field} placeholder={`Paso ${index + 1}`} className="input" rows={2} />
-              )}
-            />
-            <button
-              type="button"
-              onClick={() => removeStep(index)}
-              className="btn btn-secondary ml-2"
-            >
-              Eliminar
-            </button>
-          </div>
-        ))}
-        <button
-          type="button"
-          onClick={() => appendStep({ text: '' })}
-          className="btn btn-primary mb-2"
-        >
-          Añadir Paso
-        </button>
+                {errors.steps?.[index]?.text && (
+                  <p className="error">{errors.steps[index]?.text?.message}</p>
+                )}
+              </>
+            )}
+          />
+          <button type="button" onClick={() => removeStep(index)} className="btn btn-secondary ml-2">
+            Eliminar
+          </button>
+        </div>
+      ))}
+      <button type="button" onClick={() => appendStep({ text: '' })} className="btn btn-primary mb-2">
+        Añadir Paso
+      </button>
 
-        <div>
-          <label>Imagen:</label>
-          <input type="file" accept="image/*" onChange={(e) => {
+      <div className='flex p-1'>
+        <h3>Imagen *</h3>
+        <br />
+        <input
+          type="file"
+          accept="image/*"
+          onChange={(e) => {
             if (e.target.files?.[0]) {
               setImageFile(e.target.files[0]);
             }
-          }} />
-        </div>
+          }}
+        />
       </div>
-      <button type="submit" className="btn btn-primary mt-3">
+      <p className='p-1'>Por favor después de mandar su receta espere hasta que se vacie el formulario. Gracias</p>
+      <button
+        type="submit"
+        className="btn btn-primary mt-3"
+        disabled={
+          !!errors.title ||
+          !!errors.description ||
+          !!errors.difficulty ||
+          stepFields.some((_, idx) => !!errors.steps?.[idx]) ||
+          ingredients.length === 0
+        }
+      >
         Enviar Receta
       </button>
     </form>

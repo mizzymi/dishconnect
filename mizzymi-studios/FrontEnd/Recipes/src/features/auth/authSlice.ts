@@ -1,56 +1,70 @@
-import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
-import axios from 'axios';
+import { createAsyncThunk, createSlice } from '@reduxjs/toolkit';
 
 interface AuthState {
+  user: any;
   token: string | null;
   loading: boolean;
   error: string | null;
 }
 
 const initialState: AuthState = {
-  token: localStorage.getItem('token'),
+  user: null,
+  token: null,
   loading: false,
   error: null,
 };
 
 export const login = createAsyncThunk(
   'auth/login',
-  async (credentials: { email: string; password: string }, thunkAPI) => {
+  async (
+    credentials: { email: string; password: string },
+    { rejectWithValue }
+  ) => {
     try {
-      const res = await axios.post('/api/auth/login', credentials);
-      const token = res.data.token;
-      localStorage.setItem('token', token);
-      return token;
-    } catch (err: any) {
-      return thunkAPI.rejectWithValue('Login failed');
+      const res = await fetch('https://backendrecipes.reimii.com/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(credentials),
+      });
+
+      const data = await res.json();
+      if (!res.ok) return rejectWithValue(data.message);
+
+      // Guarda en localStorage
+      localStorage.setItem('token', data.token);
+      return data;
+    } catch (err) {
+      return rejectWithValue('Error de red');
     }
   }
 );
 
-export const authSlice = createSlice({
+const authSlice = createSlice({
   name: 'auth',
   initialState,
   reducers: {
-    logout(state) {
+    logout: (state) => {
+      state.user = null;
       state.token = null;
       localStorage.removeItem('token');
-    }
+    },
   },
-  extraReducers: builder => {
+  extraReducers: (builder) => {
     builder
-      .addCase(login.pending, state => {
+      .addCase(login.pending, (state) => {
         state.loading = true;
         state.error = null;
       })
       .addCase(login.fulfilled, (state, action) => {
-        state.token = action.payload;
         state.loading = false;
+        state.user = action.payload;
+        state.token = action.payload.token;
       })
       .addCase(login.rejected, (state, action) => {
         state.loading = false;
         state.error = action.payload as string;
       });
-  }
+  },
 });
 
 export const { logout } = authSlice.actions;

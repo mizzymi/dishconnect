@@ -1,5 +1,14 @@
-import { AppBar, Toolbar, Typography, useMediaQuery, useTheme } from '@mui/material';
+import {
+  AppBar,
+  Toolbar,
+  Typography,
+  useMediaQuery,
+  useTheme,
+} from '@mui/material';
 import { useNavigate } from 'react-router-dom';
+import { useDispatch } from 'react-redux';
+import { logout } from '../features/auth/authSlice';
+import NotificationBell from './NotificationBell';
 
 const NavBar = () => {
   const token = localStorage.getItem('token');
@@ -8,8 +17,10 @@ const NavBar = () => {
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
 
+  const dispatch = useDispatch();
+
   const handleLogout = () => {
-    localStorage.removeItem('token');
+    dispatch(logout());
     navigate('/login');
   };
 
@@ -54,7 +65,7 @@ const NavBar = () => {
             width: isMobile ? '100%' : 'auto',
           }}
         >
-          {!token ? (
+          {!token? (
             <>
               <button
                 className="btn btn-secondary"
@@ -87,6 +98,7 @@ const NavBar = () => {
               >
                 Cerrar Sesión
               </button>
+              <div style={{ marginRight: 12 }}><NotificationBell /></div>
             </>
           )}
         </div>

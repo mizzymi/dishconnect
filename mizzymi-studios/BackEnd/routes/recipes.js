@@ -1,22 +1,47 @@
+// routes/recipes.js
 const express = require('express');
 const router = express.Router();
-const Recipe = require('../models/Recipe');
-const Tag = require('../models/Tag');
-const { protect } = require('../middleware/auth');
-const upload = require('../middleware/upload');
 const path = require('path');
 const fs = require('fs');
 const dotenv = require('dotenv');
 dotenv.config();
 
-const OpenAI = require("openai"); 
+const Recipe = require('../models/Recipe');
+const Tag = require('../models/Tag');
+const User = require('../models/User');
 
-const openai = new OpenAI({
-  apiKey: process.env.OPENAI_API_KEY,
-});
+const Comment = require('../models/Comment');            // <- hilos
+const Notification = require('../models/Notification');  // <- notifs
+const { sendMailOrLog } = require('../utils/mailer');    // <- email opcional
 
+const { protect } = require('../middleware/auth');
+const upload = require('../middleware/upload');
 
-// Create Recipe
+/* ===========================
+   Helpers
+   =========================== */
+
+async function recalcAvgRating(recipeId) {
+  const recipe = await Recipe.findById(recipeId);
+  if (!recipe) return null;
+  const count = recipe.ratings?.length || 0;
+  const sum = (recipe.ratings || []).reduce((acc, r) => acc + r.value, 0);
+  recipe.avgRating = count ? Number((sum / count).toFixed(2)) : 0;
+  await recipe.save();
+  return recipe.avgRating;
+}
+
+function unlinkIfExists(filepath) {
+  try {
+    if (filepath && fs.existsSync(filepath)) fs.unlinkSync(filepath);
+  } catch (e) {
+    console.warn('unlinkIfExists warn:', e?.message || e);
+  }
+}
+
+/* ===========================
+   Create Recipe
+   =========================== */
 router.post(
   '/',
   protect,
@@ -29,39 +54,17 @@ router.post(
         ingredients,
         steps,
         difficulty,
-        tags, // array of tag names (e.g. ["vegan", "easy"])
+        tags,
       } = req.body;
 
-      if (!title || !ingredients || !steps) {
-        if (req.file) {
-          // Remove the uploaded file if validation fails
-          fs.unlinkSync(req.file.path);
-        }
-        return res.status(400).json({ message: 'Title, ingredients, and steps are required' });
-      }
-
-      // Parse tags array safely
+      // tags pueden venir como array de strings o JSON string
       let tagIds = [];
       if (tags) {
-        let tagNames = [];
-        if (typeof tags === 'string') {
-          // Single tag string or JSON stringified array
-          try {
-            tagNames = JSON.parse(tags);
-          } catch {
-            tagNames = [tags];
-          }
-        } else if (Array.isArray(tags)) {
-          tagNames = tags;
-        }
-        // Find or create tags
+        const tagsArray = typeof tags === 'string' ? JSON.parse(tags) : tags;
         tagIds = await Promise.all(
-          tagNames.map(async (name) => {
-            let tag = await Tag.findOne({ name: name.toLowerCase() });
-            if (!tag) {
-              tag = new Tag({ name: name.toLowerCase() });
-              await tag.save();
-            }
+          tagsArray.map(async (t) => {
+            let tag = await Tag.findOne({ name: t });
+            if (!tag) tag = await Tag.create({ name: t });
             return tag._id;
           })
         );
@@ -82,54 +85,100 @@ router.post(
       res.status(201).json(newRecipe);
     } catch (error) {
       console.error(error);
+      if (req.file) unlinkIfExists(req.file.path);
       res.status(500).json({ message: 'Server error' });
     }
   }
 );
 
-// Read All Recipes with search/filter support
+/* ===========================
+   Read All (con filtros)
+   =========================== */
+// GET /api/recipes
 router.get('/', async (req, res) => {
   try {
-    const { ingredient, difficulty, tag, page, limit } = req.query;
+    const {
+      q, difficulty, tags, author,
+      sort = 'createdAt', order = 'desc',
+      page = 1, limit = 20,
+    } = req.query;
 
-    const query = {};
+    const _page = Math.max(1, Number(page) || 1);
+    const _limit = Math.min(100, Math.max(1, Number(limit) || 20));
+    const skip = (_page - 1) * _limit;
 
-    if (ingredient) {
-      query.ingredients = { $regex: new RegExp(ingredient, 'i') };
-    }
-    if (difficulty) {
-      query.difficulty = difficulty;
-    }
-    if (tag) {
-      // Find tag id for the tag name
-      const tagDoc = await Tag.findOne({ name: tag.toLowerCase() });
-      if (tagDoc) {
-        query.tags = tagDoc._id;
+    const filter = {};
+
+    // Búsqueda: usa $text si tienes índice, si no, regex
+    if (q) {
+      if (/* tienes índice de texto? */ false) {
+        filter.$text = { $search: String(q) };
       } else {
-        // No results if tag not found
-        return res.json([]);
+        const term = String(q);
+        filter.$or = [
+          { title: { $regex: term, $options: 'i' } },
+          { description: { $regex: term, $options: 'i' } },
+        ];
       }
     }
 
-    // Pagination options
-    const pageNum = Number(page) || 1;
-    const limitNum = Number(limit) || 10;
-    const skip = (pageNum - 1) * limitNum;
+    if (difficulty) filter.difficulty = difficulty;
+    if (author) filter.author = author;
 
-    let recipes = await Recipe.find(query)
-      .populate('tags')
-      .populate('author', 'username')
-      .sort({ createdAt: -1 })
-      .skip(skip)
-      .limit(limitNum);
+    // ---- PARCHE TAGS (acepta ?tags=a&tags=b o ?tags=a,b) ----
+    if (typeof tags !== 'undefined') {
+      const raw = Array.isArray(tags)
+        ? tags
+        : String(tags).split(',').map(s => s.trim()).filter(Boolean);
 
-    res.json(recipes);
+      // separa posibles IDs de nombres
+      const isId = (v) => /^[0-9a-fA-F]{24}$/.test(v);
+      const idCandidates = raw.filter(isId);
+      const nameCandidates = raw.filter(t => !isId(t));
+
+      let tagIds = [...idCandidates];
+
+      if (nameCandidates.length) {
+        const tagDocs = await require('../models/Tag')
+          .find({ name: { $in: nameCandidates } }, '_id')
+          .lean();
+        tagIds.push(...tagDocs.map(t => String(t._id)));
+      }
+
+      // si no hay coincidencias, devolvemos vacío rápido
+      if (tagIds.length === 0) {
+        return res.json({ items: [], total: 0, page: _page, limit: _limit });
+      }
+
+      filter.tags = { $in: tagIds }; // OR entre tags. (Para AND ver nota abajo)
+    }
+    // ---------------------------------------------------------
+
+    const sortSpec = { [sort]: order.toLowerCase() === 'asc' ? 1 : -1 };
+
+    const [items, total] = await Promise.all([
+      require('../models/Recipe')
+        .find(filter)
+        .select('_id title description imageUrl steps tags difficulty avgRating author createdAt')
+        .sort(sortSpec)
+        .skip(skip)
+        .limit(_limit)
+        .populate('tags', 'name')       // <- ya te devuelve name en la respuesta
+        .populate('author', 'username') // opcional
+        .lean(),
+      require('../models/Recipe').countDocuments(filter),
+    ]);
+
+    return res.json({ items, total, page: _page, limit: _limit });
   } catch (error) {
-    res.status(500).json({ message: 'Server error' });
+    console.error('GET /recipes error:', error);
+    return res.status(500).json({ message: 'Server error' });
   }
 });
 
-// Read single recipe by ID
+/* ===========================
+   Read One
+   =========================== */
 router.get('/:id', async (req, res) => {
   try {
     const recipe = await Recipe.findById(req.params.id)
@@ -142,13 +191,18 @@ router.get('/:id', async (req, res) => {
   }
 });
 
-// Update recipe (only author)
+/* ===========================
+   Update (solo autor)
+   =========================== */
 router.put('/:id', protect, upload.single('image'), async (req, res) => {
   try {
     const recipe = await Recipe.findById(req.params.id);
-    if (!recipe) return res.status(404).json({ message: 'Recipe not found' });
+    if (!recipe) {
+      if (req.file) unlinkIfExists(req.file.path);
+      return res.status(404).json({ message: 'Recipe not found' });
+    }
     if (recipe.author.toString() !== req.user._id.toString()) {
-      if (req.file) fs.unlinkSync(req.file.path);
+      if (req.file) unlinkIfExists(req.file.path);
       return res.status(403).json({ message: 'Not authorized' });
     }
 
@@ -163,46 +217,27 @@ router.put('/:id', protect, upload.single('image'), async (req, res) => {
 
     if (title) recipe.title = title;
     if (description) recipe.description = description;
-    if (ingredients) {
-      recipe.ingredients = typeof ingredients === 'string' ? JSON.parse(ingredients) : ingredients;
-    }
-    if (steps) {
-      recipe.steps = typeof steps === 'string' ? JSON.parse(steps) : steps;
-    }
+    if (ingredients) recipe.ingredients = typeof ingredients === 'string' ? JSON.parse(ingredients) : ingredients;
+    if (steps) recipe.steps = typeof steps === 'string' ? JSON.parse(steps) : steps;
     if (difficulty) recipe.difficulty = difficulty;
-
-    if (tags) {
-      let tagNames = [];
-      if (typeof tags === 'string') {
-        try {
-          tagNames = JSON.parse(tags);
-        } catch {
-          tagNames = [tags];
-        }
-      } else if (Array.isArray(tags)) {
-        tagNames = tags;
-      }
-
+    if (typeof tags !== 'undefined') {
+      const tagsArray = typeof tags === 'string' ? JSON.parse(tags) : tags;
       const tagIds = await Promise.all(
-        tagNames.map(async (name) => {
-          let tag = await Tag.findOne({ name: name.toLowerCase() });
-          if (!tag) {
-            tag = new Tag({ name: name.toLowerCase() });
-            await tag.save();
-          }
+        tagsArray.map(async (t) => {
+          let tag = await Tag.findOne({ name: t });
+          if (!tag) tag = await Tag.create({ name: t });
           return tag._id;
         })
       );
       recipe.tags = tagIds;
     }
 
+    // Imagen
     if (req.file) {
-      // Delete old image if exists
+      // borrar anterior si existía
       if (recipe.imageUrl) {
-        const oldPath = path.join(__dirname, '../', recipe.imageUrl);
-        if (fs.existsSync(oldPath)) {
-          fs.unlinkSync(oldPath);
-        }
+        const prevPath = path.join(process.cwd(), recipe.imageUrl.replace(/^\//, ''));
+        unlinkIfExists(prevPath);
       }
       recipe.imageUrl = `/uploads/${req.file.filename}`;
     }
@@ -210,11 +245,15 @@ router.put('/:id', protect, upload.single('image'), async (req, res) => {
     await recipe.save();
     res.json(recipe);
   } catch (error) {
+    console.error(error);
+    if (req.file) unlinkIfExists(req.file.path);
     res.status(500).json({ message: 'Server error' });
   }
 });
 
-// Delete recipe (only author)
+/* ===========================
+   Delete (solo autor)
+   =========================== */
 router.delete('/:id', protect, async (req, res) => {
   try {
     const recipe = await Recipe.findById(req.params.id);
@@ -222,27 +261,28 @@ router.delete('/:id', protect, async (req, res) => {
     if (recipe.author.toString() !== req.user._id.toString()) {
       return res.status(403).json({ message: 'Not authorized' });
     }
-    // Delete image
     if (recipe.imageUrl) {
-      const imgPath = path.join(__dirname, '../', recipe.imageUrl);
-      if (fs.existsSync(imgPath)) {
-        fs.unlinkSync(imgPath);
-      }
+      const prevPath = path.join(process.cwd(), recipe.imageUrl.replace(/^\//, ''));
+      unlinkIfExists(prevPath);
     }
-    await recipe.remove();
-    res.json({ message: 'Recipe removed' });
+    await recipe.deleteOne();
+    res.json({ message: 'Recipe deleted' });
   } catch (error) {
+    console.error(error);
     res.status(500).json({ message: 'Server error' });
   }
 });
 
-// Favorite/Unfavorite recipe
+/* ===========================
+   Favoritos (toggle)
+   =========================== */
 router.post('/:id/favorite', protect, async (req, res) => {
   try {
-    const user = req.user;
     const recipeId = req.params.id;
-    const index = user.favorites.findIndex(id => id.toString() === recipeId);
+    const user = await User.findById(req.user._id);
+    if (!user) return res.status(401).json({ message: 'User not found' });
 
+    const index = user.favorites.findIndex(f => f.toString() === recipeId);
     if (index === -1) {
       user.favorites.push(recipeId);
       await user.save();
@@ -257,38 +297,194 @@ router.post('/:id/favorite', protect, async (req, res) => {
   }
 });
 
+/* ===========================
+   Ratings (1-5 estrellas)
+   =========================== */
+router.post('/:id/rate', protect, async (req, res) => {
+  try {
+    const { value } = req.body;
+    if (![1, 2, 3, 4, 5].includes(Number(value))) {
+      return res.status(400).json({ message: 'Value must be 1-5' });
+    }
+    const recipe = await Recipe.findById(req.params.id).populate('author', 'email username');
+    if (!recipe) return res.status(404).json({ message: 'Recipe not found' });
 
-// AI-powered recipe summary generator
-router.post('/:id/generate-summary', protect, async (req, res) => {
+    const existing = (recipe.ratings || []).find(r => r.user.toString() === req.user._id.toString());
+    if (existing) {
+      existing.value = Number(value);
+      existing.createdAt = new Date();
+    } else {
+      recipe.ratings = recipe.ratings || [];
+      recipe.ratings.push({ user: req.user._id, value: Number(value) });
+    }
+    await recipe.save();
+    const avg = await recalcAvgRating(recipe._id);
+
+    // Notificar autor (fire-and-forget)
+    setImmediate(async () => {
+      try {
+        if (recipe.author && recipe.author._id.toString() !== req.user._id.toString()) {
+          const message = `Tu receta "${recipe.title}" ha recibido una valoración de ${value}★.`;
+          await Notification.create({ user: recipe.author._id, type: 'rating', recipe: recipe._id, message });
+          if (recipe.author.email) {
+            await sendMailOrLog({ to: recipe.author.email, subject: 'Nueva valoración de tu receta', text: message });
+          }
+        }
+      } catch (e) { console.error('[notify rating] ', e); }
+    });
+
+    res.json({ avgRating: avg, ratingsCount: recipe.ratings.length });
+  } catch (e) {
+    console.error(e);
+    res.status(500).json({ message: 'Server error' });
+  }
+});
+
+router.delete('/:id/rate', protect, async (req, res) => {
   try {
     const recipe = await Recipe.findById(req.params.id);
     if (!recipe) return res.status(404).json({ message: 'Recipe not found' });
+    const before = (recipe.ratings || []).length;
+    recipe.ratings = (recipe.ratings || []).filter(r => r.user.toString() !== req.user._id.toString());
+    if (recipe.ratings.length === before) return res.status(404).json({ message: 'No rating to remove' });
+    await recipe.save();
+    const avg = await recalcAvgRating(recipe._id);
+    res.json({ avgRating: avg, ratingsCount: recipe.ratings.length });
+  } catch (e) {
+    res.status(500).json({ message: 'Server error' });
+  }
+});
 
-    // Generate prompt for OpenAI summarizer
-    const prompt = `Provide a concise and friendly summary for the recipe titled "${recipe.title}":
+router.get('/:id/ratings', async (req, res) => {
+  try {
+    const recipe = await Recipe.findById(req.params.id);
+    if (!recipe) return res.status(404).json({ message: 'Recipe not found' });
+    const distribution = [1, 2, 3, 4, 5].reduce((acc, val) => {
+      acc[val] = (recipe.ratings || []).filter(r => r.value === val).length;
+      return acc;
+    }, {});
+    res.json({ avgRating: recipe.avgRating || 0, ratingsCount: (recipe.ratings || []).length, distribution });
+  } catch (e) {
+    res.status(500).json({ message: 'Server error' });
+  }
+});
 
-    Ingredients: ${recipe.ingredients.join(', ')}.
+/* ===========================
+   Comments con hilos
+   =========================== */
 
-    Steps: ${recipe.steps.join(', ')}.
+// GET árbol de comentarios
+router.get('/:id/comments', async (req, res) => {
+  try {
+    const limit = Math.min(200, Math.max(1, Number(req.query.limit) || 100));
+    const items = await Comment.find({ recipe: req.params.id })
+      .select('_id user text parent createdAt')      // proyección
+      .sort({ createdAt: -1 })
+      .limit(limit)
+      .populate('user', 'username')                  // ligero
+      .lean();
 
-    Summary:`;
+    const byId = new Map();
+    const roots = [];
+    for (const c of items) { c.replies = []; byId.set(String(c._id), c); }
+    for (const c of items) {
+      if (c.parent) {
+        const p = byId.get(String(c.parent));
+        if (p) p.replies.push(c);
+      } else roots.push(c);
+    }
+    res.json(roots);
+  } catch (e) {
+    console.error('GET comments error:', e);
+    res.status(500).json({ message: 'Server error' });
+  }
+});
 
-    const completion = await openai.createCompletion({
-      model: "text-davinci-003",
-      prompt,
-      max_tokens: 150,
-      temperature: 0.7
+// POST comentario raíz
+router.post('/:id/comments', protect, async (req, res) => {
+  try {
+    const { text } = req.body;
+    if (!text || !text.trim()) return res.status(400).json({ message: 'Text required' });
+
+    const recipe = await Recipe.findById(req.params.id).populate('author', 'email username');
+    if (!recipe) return res.status(404).json({ message: 'Recipe not found' });
+
+    const doc = await Comment.create({
+      recipe: recipe._id,
+      user: req.user._id,
+      text: text.trim(),
+      parent: null
     });
 
-    const summary = completion.data.choices[0].text.trim();
+    const created = await Comment.findById(doc._id).populate('user', 'username');
+    res.status(201).json(created); // respondemos ya
 
-    recipe.summary = summary;
-    await recipe.save();
+    // notif en background
+    setImmediate(async () => {
+      try {
+        if (recipe.author && recipe.author._id.toString() !== req.user._id.toString()) {
+          const message = `Tu receta "${recipe.title}" ha recibido un comentario.`;
+          await Notification.create({ user: recipe.author._id, type: 'comment', recipe: recipe._id, message });
+          if (recipe.author.email) {
+            await sendMailOrLog({ to: recipe.author.email, subject: 'Nuevo comentario en tu receta', text: message });
+          }
+        }
+      } catch (err) { console.error('[notify comment root] ', err); }
+    });
+  } catch (e) {
+    console.error('POST root comment error:', e);
+    res.status(500).json({ message: 'Server error' });
+  }
+});
 
-    res.json({ summary });
-  } catch (error) {
-    console.error(error);
-    res.status(500).json({ message: 'AI generation failed' });
+// POST respuesta (hilo)
+router.post('/:id/comments/:parentId/replies', protect, async (req, res) => {
+  try {
+    const { text } = req.body;
+    if (!text || !text.trim()) return res.status(400).json({ message: 'Text required' });
+
+    const recipe = await Recipe.findById(req.params.id).populate('author', 'email username');
+    if (!recipe) return res.status(404).json({ message: 'Recipe not found' });
+
+    const parent = await Comment.findById(req.params.parentId).populate('user', 'email username');
+    if (!parent || String(parent.recipe) !== String(recipe._id))
+      return res.status(404).json({ message: 'Parent comment not found' });
+
+    const doc = await Comment.create({
+      recipe: recipe._id,
+      user: req.user._id,
+      text: text.trim(),
+      parent: parent._id
+    });
+
+    const created = await Comment.findById(doc._id).populate('user', 'username');
+    res.status(201).json(created); // respuesta inmediata
+
+    // notif en background
+    setImmediate(async () => {
+      try {
+        // autor de la receta
+        if (recipe.author && recipe.author._id.toString() !== req.user._id.toString()) {
+          const message = `Tu receta "${recipe.title}" ha recibido una respuesta.`;
+          await Notification.create({ user: recipe.author._id, type: 'comment', recipe: recipe._id, message });
+          if (recipe.author.email) {
+            await sendMailOrLog({ to: recipe.author.email, subject: 'Nueva respuesta en tu receta', text: message });
+          }
+        }
+        // autor del comentario padre
+        if (parent.user && parent.user._id.toString() !== req.user._id.toString()
+          && parent.user._id.toString() !== (recipe.author?._id.toString() || '')) {
+          const message = `Tu comentario en "${recipe.title}" ha recibido una respuesta.`;
+          await Notification.create({ user: parent.user._id, type: 'comment', recipe: recipe._id, message });
+          if (parent.user.email) {
+            await sendMailOrLog({ to: parent.user.email, subject: 'Respuesta a tu comentario', text: message });
+          }
+        }
+      } catch (err) { console.error('[notify reply] ', err); }
+    });
+  } catch (e) {
+    console.error('POST reply error:', e);
+    res.status(500).json({ message: 'Server error' });
   }
 });
 

@@ -1,0 +1,2 @@
+RewriteEngine On
+RewriteRule ^(.*)$ http://localhost:30082/$1 [P,L]

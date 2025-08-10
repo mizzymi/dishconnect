@@ -16,3 +16,23 @@ export interface Recipe {
     username?: string;
   };
 }
+export interface RecipeComment {
+  _id?: string;
+  user: { username?: string } | string;
+  text: string;
+  createdAt?: string;
+}
+
+export interface RatingStats {
+  avgRating: number;
+  ratingsCount: number;
+  distribution?: Record<number, number>;
+}
+
+declare module './recipe' {
+  interface Recipe {
+    avgRating?: number;
+    ratingsCount?: number;
+    comments?: RecipeComment[];
+  }
+}

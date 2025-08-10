@@ -1,6 +1,6 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
-import axios from 'axios';
 import type { Recipe } from '../../models/recipe';
+import axios from '../../api/axios';
 
 interface RecipeState {
   recipes: string[];
@@ -21,7 +21,7 @@ const initialState: RecipeState = {
 export const fetchRecipe = createAsyncThunk(
   'recipes/fetch',
   async (id: string) => {
-    const res = await axios.get(`/api/recipes/${id}`);
+    const res = await axios.get(`/recipes/${id}`);
     return res.data;
   }
 );
@@ -30,9 +30,10 @@ export const fetchRelatedRecipes = createAsyncThunk(
   'recipes/fetchRelatedRecipes',
   async (tags: string[]) => {
     const query = tags.map(tag => `tags=${encodeURIComponent(tag)}`).join('&');
-    const response = await fetch(`${import.meta.env.VITE_BACKEND_URL}/api/recipes?${query}`);
-    if (!response.ok) throw new Error('Error al cargar recomendaciones');
-    return await response.json();
+    const res = await axios.get(`/recipes?${query}`);
+    const data = res.data;
+    // Normalizamos: si viene { items, total } usamos items, si ya es array lo usamos tal cual
+    return Array.isArray(data) ? data : (Array.isArray(data?.items) ? data.items : []);
   }
 );
 
@@ -43,9 +44,10 @@ export const recipeSlice = createSlice({
   extraReducers: builder => {
     builder
       .addCase(fetchRelatedRecipes.fulfilled, (state, action) => {
-        state.related = action.payload.filter(
-          (recipe: { _id: string | undefined; }) => recipe._id !== state.current?._id
-        ); 
+        const arr = Array.isArray(action.payload) ? action.payload : [];
+        state.related = arr.filter(
+          recipe => recipe._id !== state.current?._id
+        );
       })
 
       .addCase(fetchRecipe.pending, state => {
@@ -56,7 +58,7 @@ export const recipeSlice = createSlice({
         state.current = action.payload;
         state.loading = false;
       })
-      .addCase(fetchRecipe.rejected, (state) => {
+      .addCase(fetchRecipe.rejected, state => {
         state.loading = false;
         state.error = 'Failed to fetch recipe';
       });
