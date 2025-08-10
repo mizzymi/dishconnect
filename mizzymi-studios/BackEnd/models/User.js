@@ -8,22 +8,19 @@ const UserSchema = new mongoose.Schema({
   favorites: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Recipe' }],
 }, { timestamps: true });
 
-UserSchema.add({ usernameLower: { type: String, unique: true, index: true } });
-UserSchema.pre('save', function(next){
-  if (this.isModified('username') || this.usernameLower == null) {
-    const norm = String(this.username || '').trim().replace(/\s+/g,' ');
-    this.username = norm;
-    this.usernameLower = norm.toLowerCase();
-  }
-  next();
-});
-
-
 // Hash password before save
 UserSchema.pre('save', async function(next) {
   if(!this.isModified('password')) return next();
   const salt = await bcrypt.genSalt(10);
   this.password = await bcrypt.hash(this.password, salt);
+  next();
+});
+
+UserSchema.pre('save', function(next) {
+  // Solo recalcular si username está presente (seleccionado) y cambió
+  if (this.isModified('username') && typeof this.username === 'string') {
+    this.usernameLower = this.username.toLowerCase();
+  }
   next();
 });
 
@@ -53,8 +50,6 @@ UserSchema.add({
   friendRequests: { type: [FriendRequestSchema], default: [] }       // solicitudes entrantes
 });
 
-// Índices útiles
-UserSchema.index({ username: 1 });
 UserSchema.index({ friends: 1 });
 
 module.exports = mongoose.model('User', UserSchema);

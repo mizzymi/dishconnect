@@ -182,8 +182,8 @@ router.get('/', async (req, res) => {
 router.get('/:id', async (req, res) => {
   try {
     const recipe = await Recipe.findById(req.params.id)
-      .populate('tags')
-      .populate('author', 'username email');
+      .populate('tags','name')
+      .populate('author', 'username');
     if (!recipe) return res.status(404).json({ message: 'Recipe not found' });
     res.json(recipe);
   } catch (error) {
