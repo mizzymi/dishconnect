@@ -505,6 +505,7 @@ body {
 .btn-friend{
   border: none;
   padding: 0.5rem;
+  cursor: pointer;
 }
 .toast {
   background: #fff;

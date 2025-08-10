@@ -63,8 +63,8 @@ export default function FriendButton({ targetUserId }: { targetUserId: string })
 
   // Render según estado
   if (status === 'self') return null;
-  if (status === 'friends') return <button className="btn btn-secondary" onClick={remove} disabled={loading}>Eliminar amigo</button>;
-  if (status === 'requested') return <button className="btn btn-secondary" disabled>Solicitud enviada</button>;
-  if (status === 'incoming') return <button className="btn btn-primary" onClick={accept} disabled={loading}>Aceptar solicitud</button>;
+  if (status === 'friends') return <button className="btn-friend btn-secondary" onClick={remove} disabled={loading}>Eliminar amigo</button>;
+  if (status === 'requested') return <button className="btn-friend btn-secondary" disabled>Solicitud enviada</button>;
+  if (status === 'incoming') return <button className="btn-friend btn-primary" onClick={accept} disabled={loading}>Aceptar solicitud</button>;
   return <button className="btn-friend btn-secondary" onClick={request} disabled={loading}>Agregar amigo</button>;
 }
