@@ -7,9 +7,20 @@ export default function SaveButton({ recipeId }: { recipeId: string }) {
   const [loading, setLoading] = useState(false);
   const toast = useToast();
 
-  // carga inicial mínima (opcional): si estás en detalle y quieres saber si ya está guardada
   useEffect(() => {
-    // si ya tienes el listado de guardadas en estado global, usa eso; si no, omite esta carga
+    let mounted = true;
+    (async () => {
+      try {
+        const { data } = await api.get('/users/me/saved');
+        if (mounted) {
+          const isSaved = data.some((recipe: any) => recipe._id === recipeId);
+          setSaved(isSaved);
+        }
+      } catch (e) {
+        console.error('Error comprobando guardado:', e);
+      }
+    })();
+    return () => { mounted = false; };
   }, [recipeId]);
 
   const toggle = async () => {
@@ -18,10 +29,12 @@ export default function SaveButton({ recipeId }: { recipeId: string }) {
     try {
       if (!saved) {
         await api.post(`/users/me/saved/${recipeId}`);
+        await api.post(`/recommendations/me/feedback`, { recipeId, action: 'save' });
         setSaved(true);
         toast.showToast('Receta guardada para más tarde', 'success');
       } else {
         await api.delete(`/users/me/saved/${recipeId}`);
+        await api.post(`/recommendations/me/feedback`, { recipeId, action: 'unsave' });
         setSaved(false);
         toast.showToast('Quitada de recetas guardadas', 'info');
       }

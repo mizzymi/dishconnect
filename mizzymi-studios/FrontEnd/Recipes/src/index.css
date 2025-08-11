@@ -42,6 +42,8 @@ body {
 .flexlaterl {
   display: flex;
   gap: 1rem;
+  align-items: center;
+  justify-content: space-between;
 }
 
 @media (max-width: 768px) {
@@ -506,6 +508,43 @@ body {
   border: none;
   padding: 0.5rem;
   cursor: pointer;
+}
+.btn-like{
+  border-radius: 50%;
+  border: none;
+  padding: 0.5rem;
+  background-color: var(--secondary-color);
+}
+.btn-like:hover{
+  background-color: var(--secondary-color-hover);
+}
+.btn-like img{
+  width: 1.3rem;
+  height: 1.3rem;
+}
+.active-neg{
+  background-color: var(--error-color);
+  img{
+    filter: invert(100);
+  }
+}
+.active{
+  background-color: #118d2c ;
+  img{
+    filter: invert(100);
+  }
+}
+
+.like-wrapper {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.like-count {
+  font-size: 0.85rem;
+  color: #555;
+  margin-top: 4px;
 }
 .toast {
   background: #fff;

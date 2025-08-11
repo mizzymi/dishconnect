@@ -6,6 +6,7 @@ import { useNavigate } from 'react-router-dom';
 import StarRating from '../components/StarRating';
 import Comments from '../components/Comments';
 import SaveButton from '../components/SaveButton';
+import LikeBar from '../components/LikeBar';
 
 export const RecipeDetail = () => {
   const { id } = useParams();
@@ -32,12 +33,18 @@ export const RecipeDetail = () => {
   return (
     <div className="recipe-detail">
       <h2 className="text-heading">{current.title}</h2>
-      <StarRating recipeId={current._id} initialAvg={Number(current.avgRating) || 0} />
+      <div className='flexlaterl'>
+
+        <StarRating recipeId={current._id} initialAvg={Number(current.avgRating) || 0} />
+        <LikeBar recipeId={current._id}/>
+
+      </div>
       <p className="text-subtle">Por:
         <span className="link" onClick={() => navigate(`/u/${current.author?._id}`)}>
           @{current.author?.username}
         </span>
       </p>
+
 
       {current.imageUrl && (
         <img

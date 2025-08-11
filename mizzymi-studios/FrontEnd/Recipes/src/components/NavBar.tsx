@@ -4,11 +4,20 @@ import {
   Typography,
   useMediaQuery,
   useTheme,
+  IconButton,
+  Tooltip,
+  Box,
 } from '@mui/material';
 import { useNavigate } from 'react-router-dom';
-import { useDispatch } from 'react-redux';
-import { logout } from '../features/auth/authSlice';
 import NotificationBell from './NotificationBell';
+
+// ICONOS MUI
+import HomeIcon from '@mui/icons-material/Home';
+import AddCircleOutlineIcon from '@mui/icons-material/AddCircleOutline';
+import LoginIcon from '@mui/icons-material/Login';
+import PersonAddIcon from '@mui/icons-material/PersonAdd';
+import RestaurantMenuIcon from '@mui/icons-material/RestaurantMenu';
+import { Person2Rounded } from '@mui/icons-material';
 
 const NavBar = () => {
   const token = localStorage.getItem('token');
@@ -17,19 +26,126 @@ const NavBar = () => {
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
 
-  const dispatch = useDispatch();
+  // ----- MENÚ MÓVIL CON ICONOS -----
+  if (isMobile) {
+    return (
+      <AppBar
+        position="static"
+        sx={{
+          backgroundColor: 'var(--primary-color)',
+          boxShadow: 'none',
+          padding: '0.25rem 0.5rem',
+        }}
+      >
+        <Toolbar
+          disableGutters
+          sx={{
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'stretch',
+            gap: '0.25rem',
+          }}
+        >
+          <Typography
+            onClick={() => navigate('/recipes')}
+            sx={{
+              fontSize: '1.5rem',
+              fontWeight: 600,
+              color: 'white',
+              cursor: 'pointer',
+              textAlign: 'center',
+              width: '100%',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: '0.35rem',
+            }}
+          >
+            <RestaurantMenuIcon sx={{ fontSize: '1.4rem' }} />
+            Recetas
+          </Typography>
 
-  const handleLogout = () => {
-    dispatch(logout());
-    navigate('/login');
-  };
+          <Box
+            sx={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              width: '100%',
+            }}
+          >
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
+              <Tooltip title="Inicio">
+                <IconButton
+                  color="inherit"
+                  aria-label="Inicio"
+                  onClick={() => navigate('/recipes')}
+                >
+                  <HomeIcon />
+                </IconButton>
+              </Tooltip>
 
+              {!token ? (
+                <>
+                  <Tooltip title="Iniciar sesión">
+                    <IconButton
+                      color="inherit"
+                      aria-label="Iniciar sesión"
+                      onClick={() => navigate('/login')}
+                    >
+                      <LoginIcon />
+                    </IconButton>
+                  </Tooltip>
+                  <Tooltip title="Registrar">
+                    <IconButton
+                      color="inherit"
+                      aria-label="Registrar"
+                      onClick={() => navigate('/register')}
+                    >
+                      <PersonAddIcon />
+                    </IconButton>
+                  </Tooltip>
+                </>
+              ) : (
+                <>
+                  <Tooltip title="Nueva receta">
+                    <IconButton
+                      color="inherit"
+                      aria-label="Nueva receta"
+                      onClick={() => navigate('/recipes/new')}
+                    >
+                      <AddCircleOutlineIcon />
+                    </IconButton>
+                  </Tooltip>
+                  <Tooltip title="Mi Panel">
+                    <IconButton
+                      color="inherit"
+                      aria-label="Mi Panel"
+                      onClick={() => navigate('/panel')}
+                    >
+                      <Person2Rounded />
+                    </IconButton>
+                  </Tooltip>
+                </>
+              )}
+            </Box>
+
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
+              {/* Campana de notificaciones */}
+              <NotificationBell />
+            </Box>
+          </Box>
+        </Toolbar>
+      </AppBar>
+    );
+  }
+
+  // ----- MENÚ ESCRITORIO (PC) ORIGINAL -----
   return (
     <AppBar
       position="static"
       sx={{
         backgroundColor: 'var(--primary-color)',
-        padding: isMobile ? '0.5rem' : '0.5rem 1rem',
+        padding: '0.5rem 1rem',
         boxShadow: 'none',
       }}
     >
@@ -37,20 +153,20 @@ const NavBar = () => {
         disableGutters
         sx={{
           display: 'flex',
-          flexDirection: isMobile ? 'column' : 'row',
+          flexDirection: 'row',
           justifyContent: 'space-between',
-          alignItems: isMobile ? 'stretch' : 'center',
-          gap: isMobile ? '0.5rem' : '2rem',
+          alignItems: 'center',
+          gap: '2rem',
         }}
       >
         <Typography
           onClick={() => navigate('/recipes')}
           sx={{
-            fontSize: isMobile ? '1.5rem' : '2rem',
+            fontSize: '2rem',
             fontWeight: 600,
             color: 'white',
             cursor: 'pointer',
-            textAlign: isMobile ? 'center' : 'left',
+            textAlign: 'left',
           }}
         >
           Recetas
@@ -59,53 +175,47 @@ const NavBar = () => {
         <div
           style={{
             display: 'flex',
-            flexDirection: isMobile ? 'column' : 'row',
-            alignItems: isMobile ? 'stretch' : 'center',
+            flexDirection: 'row',
+            alignItems: 'center',
             gap: '0.5rem',
-            width: isMobile ? '100%' : 'auto',
+            width: 'auto',
           }}
         >
-          {!token? (
+          {!token ? (
             <>
               <button
                 className="btn btn-secondary"
                 onClick={() => navigate('/login')}
-                style={{ width: isMobile ? '100%' : 'auto' }}
               >
                 Iniciar Sesión
               </button>
               <button
                 className="btn btn-secondary"
                 onClick={() => navigate('/register')}
-                style={{ width: isMobile ? '100%' : 'auto' }}
               >
                 Registrar
               </button>
             </>
           ) : (
             <>
-              <button
-                className="btn btn-secondary"
-                onClick={() => navigate('/recipes/new')}
-                style={{ width: isMobile ? '100%' : 'auto' }}
-              >
-                Nueva receta
-              </button>
+              <Tooltip title="Nueva receta">
+                <IconButton
+                  color="inherit"
+                  aria-label="Nueva receta"
+                  onClick={() => navigate('/recipes/new')}
+                >
+                  <AddCircleOutlineIcon />
+                </IconButton>
+              </Tooltip>
               <button
                 className="btn btn-secondary"
                 onClick={() => navigate('/panel')}
-                style={{ width: isMobile ? '100%' : 'auto' }}
               >
                 Mi Panel
               </button>
-              <button
-                className="btn btn-primary"
-                onClick={handleLogout}
-                style={{ width: isMobile ? '100%' : 'auto' }}
-              >
-                Cerrar Sesión
-              </button>
-              <div style={{ marginRight: 12 }}><NotificationBell /></div>
+              <div style={{ marginRight: 12 }}>
+                <NotificationBell />
+              </div>
             </>
           )}
         </div>

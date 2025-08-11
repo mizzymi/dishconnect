@@ -5,6 +5,7 @@ const { protect } = require('../middleware/auth');
 const User = require('../models/User');
 const Recipe = require('../models/Recipe');
 const Notification = require('../models/Notification');
+const Interaction = require('../models/Interaction');
 
 /** Perfil básico */
 router.get('/me', protect, async (req, res) => {
@@ -33,7 +34,6 @@ async function findUserByIdOrUsername(idOrUsername, select = '_id username email
   u = await User.findOne({ username: rx }).select(select).lean();
   return u || null;
 }
-
 /** Mis recetas (autor) */
 router.get('/me/recipes', protect, async (req, res) => {
   const items = await Recipe.find({ author: req.user._id })
@@ -87,6 +87,178 @@ router.delete('/me/saved/:recipeId', protect, async (req, res) => {
   user.savedRecipes = (user.savedRecipes || []).filter(s => String(s.recipe) !== recipeId);
   if (user.savedRecipes.length !== before) await user.save();
   res.json({ ok: true });
+});
+
+/** Mis amigos */
+router.get('/me/friends', protect, async (req, res) => {
+  const me = await User.findById(req.user._id)
+    .select('friends')
+    .populate('friends', '_id username')
+    .lean();
+  res.json(me?.friends || []);
+});
+
+/** Mis solicitudes entrantes */
+router.get('/me/friend-requests', protect, async (req, res) => {
+  const me = await User.findById(req.user._id)
+    .select('friendRequests')
+    .populate('friendRequests.from', '_id username')
+    .lean();
+  res.json(me?.friendRequests || []);
+});
+
+router.get('/me/recommendations', protect, async (req, res) => {
+  const me = await User.findById(req.user._id)
+    .select('friends notInterestedRecipes notInterestedAuthors notInterestedTags')
+    .lean();
+
+  const myId = req.user._id;
+  const friends = me?.friends || [];
+  const exclRecipes = (me?.notInterestedRecipes || []).map(String);
+  const exclAuthors = (me?.notInterestedAuthors || []).map(String);
+  const exclTags = (me?.notInterestedTags || []).map(t => String(t).toLowerCase());
+
+  // Obtén tus tags preferidos a partir de interacciones positivas
+  const likedOrSaved = await Interaction.aggregate([
+    { $match: { user: myId, $or: [{ like: true }, { saved: true }, { rating: { $gte: 4 } }] } },
+    { $lookup: { from: 'recipes', localField: 'recipe', foreignField: '_id', as: 'r' } },
+    { $unwind: '$r' },
+    { $unwind: { path: '$r.tags', preserveNullAndEmptyArrays: true } },
+    { $group: { _id: { $toLower: '$r.tags' }, cnt: { $sum: 1 } } },
+    { $sort: { cnt: -1 } },
+    { $limit: 50 }
+  ]);
+  const myTopTags = new Set(likedOrSaved.map(x => x._id).filter(Boolean));
+
+  const now = new Date();
+
+  const pipeline = [
+    // 1) Excluir lo que no interesa
+    { $match: {
+        _id: { $nin: exclRecipes.map(id => new mongoose.Types.ObjectId(id)) },
+        author: { $nin: exclAuthors.map(id => new mongoose.Types.ObjectId(id)) },
+        ...(exclTags.length ? { tags: { $nin: exclTags } } : {})
+      }
+    },
+    // 2) Opcional: excluye vistas/dislikes
+    { $lookup: {
+        from: 'interactions',
+        let: { rid: '$_id' },
+        pipeline: [
+          { $match: { $expr: { $and: [
+            { $eq: ['$recipe', '$$rid'] },
+            { $eq: ['$user', myId] }
+          ]}}},
+          { $project: { _id: 0, like:1, dislike:1, saved:1, viewedAt:1, rating:1 } }
+        ],
+        as: 'myInt'
+    }},
+    { $addFields: {
+        myInt: { $first: '$myInt' }
+    }},
+    { $match: {
+        $and: [
+          { 'myInt.dislike': { $ne: true } },
+          // si no quieres repetir guardadas o vistas, descomenta:
+          // { 'myInt.saved': { $ne: true } },
+          // { 'myInt.viewedAt': { $exists: false } },
+        ]
+    }},
+    // 3) Señal social: likes/saves de amigos
+    { $lookup: {
+        from: 'interactions',
+        let: { rid: '$_id' },
+        pipeline: [
+          { $match: { $expr: { $and: [
+            { $eq: ['$recipe', '$$rid'] },
+            { $in: ['$user', friends] }
+          ]}}},
+          { $group: {
+            _id: null,
+            friendLikes: { $sum: { $cond: ['$like', 1, 0] } },
+            friendSaves: { $sum: { $cond: ['$saved', 1, 0] } },
+            friendRatings: { $avg: '$rating' }
+          }}
+        ],
+        as: 'friendStats'
+    }},
+    { $addFields: {
+        friendStats: { $ifNull: [{ $first: '$friendStats' }, { friendLikes:0, friendSaves:0, friendRatings:null }] }
+    }},
+    // 4) Afinidad por tags (overlap)
+    { $addFields: {
+        tagOverlap: {
+          $size: {
+            $setIntersection: [
+              { $map: { input: '$tags', as: 't', in: { $toLower: '$$t' } } },
+              Array.from(myTopTags)
+            ]
+          }
+        }
+    }},
+    // 5) Recencia (penalización suave por antigüedad)
+    { $addFields: {
+        daysOld: { $divide: [{ $subtract: [now, '$createdAt'] }, 1000*60*60*24] }
+    }},
+    // 6) Score final (ajusta pesos a tu gusto)
+    { $addFields: {
+        score: {
+          $add: [
+            { $multiply: ['$tagOverlap', 3] },                                // afinidad por tags
+            { $multiply: ['$friendStats.friendLikes', 1.5] },                 // likes de amigos
+            { $multiply: ['$friendStats.friendSaves', 1.0] },                 // saves de amigos
+            { $multiply: [{ $ifNull: ['$friendStats.friendRatings', 0] }, 1] }, // rating de amigos
+            { $multiply: [{ $ifNull: ['$avgRating', 0] }, 1.2] },            // rating global
+            { $multiply: [{ $divide: [1, { $add: [1, { $divide: ['$daysOld', 30] }] }] }, 2] } // frescura
+          ]
+        }
+    }},
+    { $sort: { score: -1, createdAt: -1 } },
+    { $limit: 40 },
+    { $project: { _id:1, title:1, imageUrl:1, avgRating:1, createdAt:1, author:1, tags:1, score:1 } }
+  ];
+
+  const recs = await Recipe.aggregate(pipeline);
+  res.json(recs);
+});
+
+router.get('/:idOrUsername/likes', async (req, res) => {
+  try {
+    const u = await findUserByIdOrUsername(req.params.idOrUsername, '_id');
+    if (!u) return res.status(404).json({ message: 'User not found' });
+
+    const items = await Interaction.find({ user: u._id, like: true })
+      .sort({ updatedAt: -1 })
+      .limit(100)
+      .populate({
+        path: 'recipe',
+        select: '_id title description imageUrl avgRating createdAt author',
+        populate: { path: 'author', select: 'username' }
+      })
+      .lean();
+
+    const recipes = items
+      .map(i => i.recipe)
+      .filter(Boolean);
+
+    res.json(recipes);
+  } catch (e) {
+    console.error('GET /users/:idOrUsername/likes ->', e?.message || e);
+    res.status(500).json({ message: 'Server error' });
+  }
+});
+
+router.get('/:idOrUsername/friends', async (req, res) => {
+  try {
+    const u = await findUserByIdOrUsername(req.params.idOrUsername, '_id');
+    if (!u) return res.status(404).json({ message: 'User not found' });
+
+    const user = await User.findById(u._id).populate('friends', '_id username').lean();
+    res.json(user.friends || []);
+  } catch (e) {
+    console.error('GET /users/:idOrUsername/friends ->', e?.message || e);
+    res.status(500).json({ message: 'Server error' });
+  }
 });
 
 // Perfil público
@@ -271,24 +443,6 @@ router.delete('/:idOrUsername/friends', protect, async (req, res) => {
     console.error('DELETE /:idOrUsername/friends ->', e?.message || e);
     res.status(500).json({ message: 'Server error' });
   }
-});
-
-/** Mis amigos */
-router.get('/me/friends', protect, async (req, res) => {
-  const me = await User.findById(req.user._id)
-    .select('friends')
-    .populate('friends', '_id username')
-    .lean();
-  res.json(me?.friends || []);
-});
-
-/** Mis solicitudes entrantes */
-router.get('/me/friend-requests', protect, async (req, res) => {
-  const me = await User.findById(req.user._id)
-    .select('friendRequests')
-    .populate('friendRequests.from', '_id username')
-    .lean();
-  res.json(me?.friendRequests || []);
 });
 
 module.exports = router;

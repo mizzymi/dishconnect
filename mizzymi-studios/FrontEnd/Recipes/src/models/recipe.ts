@@ -40,6 +40,32 @@ export interface Recipe {
   avgRating?: number;
   ratingsCount?: number;
   commentsCount?: number;
+  score?: number; 
+}
+
+export interface Interaction {
+  user: string;
+  recipe: string;
+  like?: boolean;
+  dislike?: boolean;
+  saved?: boolean;
+  viewedAt?: string;
+  rating?: number;
+  updatedAt?: string;
+}
+
+export type FeedbackAction =
+  | 'like'
+  | 'dislike'
+  | 'neutral'
+  | 'save'
+  | 'unsave'
+  | 'view'
+  | 'rate';
+export interface NotInterestedPayload {
+  recipeId?: string;
+  authorId?: string;
+  tag?: string;
 }
 
 // Variante para listados simples (por si la usas)
@@ -50,6 +76,7 @@ export interface RecipeLite {
   imageUrl?: string;
   avgRating?: number;
   createdAt?: string;
+  score?: number; 
 }
 
 // ===== COMMENTS (CON HILOS) =====
