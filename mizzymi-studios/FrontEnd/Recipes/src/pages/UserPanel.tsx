@@ -12,7 +12,8 @@ export default function UserPanel() {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [myRecipes, setMyRecipes] = useState<RecipeLite[]>([]);
   const [saved, setSaved] = useState<RecipeLite[]>([]);
-  const [tab, setTab] = useState<'saved' | 'mine' | 'friends'>('saved');
+  const [tab, setTab] = useState<'saved' | 'mine' | 'friends'>('mine');
+  const [loading, setLoading] = useState(true); // NUEVO: estado de carga
   const toast = useToast();
   const navigate = useNavigate();
   const backendBaseUrl = 'https://backendrecipes.reimii.com';
@@ -34,9 +35,8 @@ export default function UserPanel() {
     }
   };
 
-  useEffect(() => { loadFriends(); }, []);
-
   const load = async () => {
+    setLoading(true); // inicia carga
     try {
       const [p, m, s] = await Promise.all([
         api.get('/users/me'),
@@ -46,12 +46,18 @@ export default function UserPanel() {
       setProfile(p.data);
       setMyRecipes(m.data || []);
       setSaved(s.data || []);
+      await loadFriends();
     } catch (e: any) {
       if (e?.response?.status === 401) navigate('/login');
       else toast.showToast('No se pudo cargar tu panel', 'error');
+    } finally {
+      setLoading(false); // termina carga
     }
   };
-  useEffect(() => { load(); }, []);
+
+  useEffect(() => {
+    load();
+  }, []);
 
   const removeSaved = async (id: string) => {
     try {
@@ -93,7 +99,7 @@ export default function UserPanel() {
       toast.showToast('No se pudo eliminar', 'error');
     }
   };
-  
+
   const dispatch = useDispatch();
 
   const handleLogout = async () => {
@@ -106,17 +112,23 @@ export default function UserPanel() {
     navigate('/login');
     toast.showToast('Sesión cerrada', 'info');
   };
-  // ...
 
-
+  if (loading) {
+    // Loader mientras carga
+    return (
+      <div className="p-2 flexcenter" style={{ minHeight: '60vh' }}>
+        <div className="loader" /> {/* Usa tu clase CSS loader o un spinner */}
+      </div>
+    );
+  }
   return (
     <div className="p-2">
       <h2 className="text-heading">Mi panel</h2>
       {profile && <p className="text-body mb-1">Sesión: <b>{profile.username}</b> ({profile.email})</p>}
 
       <div className="tag-container">
-        <button className={`btn ${tab === 'saved' ? 'btn-primary' : 'btn-secondary'}`} onClick={() => setTab('saved')}>Guardadas</button>
         <button className={`btn ${tab === 'mine' ? 'btn-primary' : 'btn-secondary'}`} onClick={() => setTab('mine')}>Mis recetas</button>
+        <button className={`btn ${tab === 'saved' ? 'btn-primary' : 'btn-secondary'}`} onClick={() => setTab('saved')}>Guardadas</button>
         <button className={`btn ${tab === 'friends' ? 'btn-primary' : 'btn-secondary'}`} onClick={() => setTab('friends')}>Amigos</button>
         <button
           className="btn btn-secondary"
@@ -126,26 +138,6 @@ export default function UserPanel() {
         </button>
         <NavLink to="/" className="btn btn-secondary centertext">Volver al Inicio</NavLink>
       </div>
-
-      {/* GUARDADAS */}
-      {tab === 'saved' && (
-        <>
-          {saved.length === 0 && <p className="text-body">No tienes recetas guardadas.</p>}
-          <div className="grid">
-            {saved.map(r => (
-              <div key={r._id} className="p-1 mb-2 flex" style={{ background: '#fff', borderRadius: '.5rem', boxShadow: '0 2px 8px rgb(0 0 0 / 0.1)' }}>
-                {r.imageUrl && <img src={`${backendBaseUrl}${r.imageUrl}`} alt={r.title} className="recipe-img" />}
-                <h3 className="text-subheading">{r.title}</h3>
-                <p className="text-body">{r.description}</p>
-                <div className="flexlaterl">
-                  <button className="btn btn-primary" onClick={() => navigate(`/recipes/${r._id}`)}>Ver</button>
-                  <button className="btn btn-secondary" onClick={() => removeSaved(r._id)}>Quitar</button>
-                </div>
-              </div>
-            ))}
-          </div>
-        </>
-      )}
 
       {/* MIS RECETAS */}
       {tab === 'mine' && (
@@ -160,6 +152,26 @@ export default function UserPanel() {
                 <div className="flexlaterl">
                   <button className="btn btn-secondary" onClick={() => navigate(`/recipes/${r._id}/edit`)}>Editar</button>
                   <button className="btn btn-primary" onClick={() => navigate(`/recipes/${r._id}`)}>Ver</button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+
+      {/* GUARDADAS */}
+      {tab === 'saved' && (
+        <>
+          {saved.length === 0 && <p className="text-body">No tienes recetas guardadas.</p>}
+          <div className="grid">
+            {saved.map(r => (
+              <div key={r._id} className="p-1 mb-2 flex" style={{ background: '#fff', borderRadius: '.5rem', boxShadow: '0 2px 8px rgb(0 0 0 / 0.1)' }}>
+                {r.imageUrl && <img src={`${backendBaseUrl}${r.imageUrl}`} alt={r.title} className="recipe-img" />}
+                <h3 className="text-subheading">{r.title}</h3>
+                <p className="text-body">{r.description}</p>
+                <div className="flexlaterl">
+                  <button className="btn btn-primary" onClick={() => navigate(`/recipes/${r._id}`)}>Ver</button>
+                  <button className="btn btn-secondary" onClick={() => removeSaved(r._id)}>Quitar</button>
                 </div>
               </div>
             ))}
