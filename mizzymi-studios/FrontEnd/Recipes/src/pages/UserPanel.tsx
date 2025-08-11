@@ -213,7 +213,7 @@ export default function UserPanel() {
             <h3 className="text-subheading">Mis amigos</h3>
             {friends.length === 0 && <p className="text-body">Aún no tienes amigos.</p>}
             {friends.map(f => (
-              <div key={f._id} className="flexlaterl" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
+              <div key={f._id} className="flexlaterl panas" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
                 <div className="text-body">
                   <span
                     className="link"
@@ -223,6 +223,12 @@ export default function UserPanel() {
                     @{f.username}
                   </span>
                 </div>
+                <button className="btn-friend btn-primary" onClick={async () => {
+                    const { data: conv } = await api.post(`/chats/with/${f._id}`);
+                    navigate(`/chat/${conv._id}`);
+                  }}>
+                    Chatear
+                  </button>
                 <div className="flexlaterl">
                   <button className="btn btn-secondary" onClick={() => removeFriend(f._id)}>Eliminar</button>
                   <button className="btn btn-primary" onClick={() => navigate(`/u/${f._id}`)}>Ver perfil</button>

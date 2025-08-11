@@ -68,6 +68,14 @@ export interface NotInterestedPayload {
   tag?: string;
 }
 
+export type ChatMessage = {
+  _id: string;
+  conv: string;
+  from: string;
+  text: string;
+  createdAt: string; // o Date si lo parseas
+};
+
 // Variante para listados simples (por si la usas)
 export interface RecipeLite {
   _id: string;

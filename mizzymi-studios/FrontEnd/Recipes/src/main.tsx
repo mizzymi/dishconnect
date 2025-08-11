@@ -8,6 +8,7 @@ import NavBar from './components/NavBar';
 import { Container } from '@mui/material';
 import './index.css'
 import { ToastProvider } from './components/ToastProvider';
+import { ChatProvider } from './components/ChatProvider';
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
@@ -16,7 +17,9 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
         <NavBar />
         <Container sx={{ mt: 4 }}>
           <ToastProvider>
-            <App />
+            <ChatProvider>
+              <App />
+            </ChatProvider>
           </ToastProvider>
         </Container>
       </BrowserRouter>
