@@ -43,6 +43,29 @@ router.get('/unread-count', protect, async (req, res) => {
   res.json({ count: total });
 });
 
+router.get('/unread-map', protect, async (req, res) => {
+  const me = req.user._id;
+
+  const convs = await ChatConversation.find({ members: me }).select('_id').lean();
+  if (!convs.length) return res.json({});
+
+  const convIds = convs.map(c => c._id);
+  const reads = await ChatRead.find({ user: me, conv: { $in: convIds } }).lean();
+  const lastByConv = new Map(reads.map(r => [String(r.conv), r.at]));
+
+  const result = {};
+  for (const cid of convIds) {
+    const at = lastByConv.get(String(cid)) || new Date(0);
+    const n = await ChatMessage.countDocuments({
+      conv: cid,
+      from: { $ne: me },
+      createdAt: { $gt: at },
+    });
+    result[String(cid)] = n;
+  }
+  res.json(result);
+});
+
 router.post('/with/:friendId', protect, async (req, res) => {
   const { friendId } = req.params;
   if (!mongoose.isValidObjectId(friendId)) return res.status(400).json({ message: 'Bad friendId' });

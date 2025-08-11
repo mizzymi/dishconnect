@@ -254,7 +254,6 @@ body {
   display:flex;
   flex-direction:column;
   gap:10px;
-  scroll-behavior: smooth;
   background: linear-gradient(180deg, #fafbff 0%, var(--chat-bg) 60%);
 }
 
@@ -382,6 +381,7 @@ body {
 
 /* Ítems */
 .chat-list-item {
+  position: relative;
   background: #fff;
   border: 1px solid var(--chat-border);
   border-radius: 12px;
@@ -408,6 +408,9 @@ body {
   border: none;
   cursor: pointer;
 }
+.chat-list-item.is-unread { background: #fffdf8; border-color: #ffd7aa; }
+.chat-list-text .bold { font-weight: 700; color: #0b1220; }
+.badge-unread { margin-left: auto; align-self: center; font-size: 12px; padding: 4px 8px; border-radius: 999px; background: var(--primary-hover); color: #fff; min-width: 24px; text-align: center; line-height: 1; }
 
 /* “Avatar” placeholder (inicial) por si lo usas en el futuro */
 .chat-list .avatar-wrap {
