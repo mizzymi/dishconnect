@@ -96,7 +96,7 @@ export default function ChatList() {
               const other = c.otherSafe!;
               return (
                 <li key={c._id} className="chat-list-item">
-                  <Link to={`/chat/${c._id}`}>
+                  <Link to={`/chat/${c._id}`} className='notextdec'>
                     <div className="chat-list-text">
                       <strong>{other?.username || 'Usuario desconocido'}</strong>
                       <br />

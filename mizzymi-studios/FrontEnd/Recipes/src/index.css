@@ -425,7 +425,9 @@ body {
 .chat-list .avatar { /* si algún día añades imágenes */
   width: 40px; height: 40px; border-radius: 8px; object-fit: cover;
 }
-
+.notextdec{
+  text-decoration: none;
+}
 /* Texto */
 .chat-list-text {
   display: grid;
