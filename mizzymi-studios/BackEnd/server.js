@@ -62,14 +62,15 @@ const io = new Server(server, {
     ],
     credentials: true,
   },
-  // path: '/socket.io' // (opcional; por defecto ya es /socket.io)
+  path: '/socket.io'
 });
 
 // auth del socket con el mismo JWT del backend
 io.use((socket, next) => {
   try {
-    const token = socket.handshake.auth?.token;
+    let token = socket.handshake.auth?.token;
     if (!token) return next(new Error('No token'));
+    if (token.startsWith('Bearer ')) token = token.slice(7); // <-- tolera Bearer
     const payload = jwt.verify(token, process.env.JWT_SECRET);
     socket.user = { _id: payload.id || payload._id };
     next();
@@ -82,44 +83,47 @@ io.on('connection', (socket) => {
   const userId = String(socket.user._id);
   console.log('socket connected', socket.id, userId);
 
-  // Unirse a una conversación (sala)
+  // sala del usuario (para notificaciones tipo conversation:updated)
+  socket.join(`user:${userId}`);
+
   socket.on('conversation:join', (convId) => {
     if (!convId) return;
     socket.join(`conv:${convId}`);
   });
 
-  // Enviar mensaje
   socket.on('message:send', async ({ convId, text }) => {
     try {
       if (!convId || !text || !text.trim()) return;
       const ChatConversation = require('./models/ChatConversation');
       const ChatMessage = require('./models/ChatMessage');
 
-      // Validar que el usuario pertenece a la conversación
       const conv = await ChatConversation.findById(convId).lean();
       if (!conv || !conv.members?.some((m) => String(m) === userId)) return;
 
-      // Guardar mensaje
       const msg = await ChatMessage.create({
         conv: convId,
         from: userId,
         text: text.trim(),
       });
 
-      // Actualizar último mensaje en la conversación
       await ChatConversation.findByIdAndUpdate(convId, {
         $set: { lastMessage: { text: msg.text, at: msg.createdAt, from: userId } },
       });
 
-      // Emitir a los conectados en esa conversación
-      const raw = msg.toObject ? msg.toObject() : msg;
-      const payload = { ...raw, conv: String(convId) }; // 👈 conv normalizado
+      const payload = {
+        _id: String(msg._id),
+        conv: String(convId),
+        from: String(userId),
+        text: msg.text,
+        createdAt: msg.createdAt,
+        updatedAt: msg.updatedAt,
+      };
+
       io.to(`conv:${convId}`).emit('message:new', payload);
 
-      // (Opcional) notificar actualización de la conversación a sus miembros
       for (const m of conv.members) {
         io.to(`user:${m}`).emit('conversation:updated', {
-          convId,
+          convId: String(convId),
           lastMessage: msg.text,
           at: msg.createdAt,
         });
