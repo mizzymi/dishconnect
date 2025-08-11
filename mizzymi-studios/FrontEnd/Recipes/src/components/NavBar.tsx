@@ -16,7 +16,7 @@ import HomeIcon from '@mui/icons-material/Home';
 import AddCircleOutlineIcon from '@mui/icons-material/AddCircleOutline';
 import LoginIcon from '@mui/icons-material/Login';
 import RestaurantMenuIcon from '@mui/icons-material/RestaurantMenu';
-import { Person2Rounded } from '@mui/icons-material';
+import { ChatBubbleRounded, Person2Rounded } from '@mui/icons-material';
 
 const NavBar = () => {
   const token = localStorage.getItem('token');
@@ -115,6 +115,15 @@ const NavBar = () => {
                       <Person2Rounded />
                     </IconButton>
                   </Tooltip>
+                  <Tooltip title="Mis chats">
+                    <IconButton
+                      color="inherit"
+                      aria-label="Mis chats"
+                      onClick={() => navigate('/chats')}
+                    >
+                      <ChatBubbleRounded />
+                    </IconButton>
+                  </Tooltip>
                 </>
               )}
             </Box>
@@ -195,6 +204,15 @@ const NavBar = () => {
                   onClick={() => navigate('/recipes/new')}
                 >
                   <AddCircleOutlineIcon />
+                </IconButton>
+              </Tooltip>
+              <Tooltip title="Mis chats">
+                <IconButton
+                  color="inherit"
+                  aria-label="Mis chats"
+                  onClick={() => navigate('/chats')}
+                >
+                  <ChatBubbleRounded />
                 </IconButton>
               </Tooltip>
               <button

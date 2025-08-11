@@ -200,7 +200,7 @@ export default function UserPanel() {
                     {new Date(i.createdAt).toLocaleString()}
                   </span>
                 </div>
-                <div className="flexlaterl">
+                <div className="flex">
                   <button className="btn btn-primary" onClick={() => acceptReq(i.from._id)}>Aceptar</button>
                   <button className="btn btn-secondary" onClick={() => rejectReq(i.from._id)}>Rechazar</button>
                 </div>
@@ -229,7 +229,7 @@ export default function UserPanel() {
                   }}>
                     Chatear
                   </button>
-                <div className="flexlaterl">
+                <div className="flex">
                   <button className="btn btn-secondary" onClick={() => removeFriend(f._id)}>Eliminar</button>
                   <button className="btn btn-primary" onClick={() => navigate(`/u/${f._id}`)}>Ver perfil</button>
                 </div>

@@ -333,6 +333,171 @@ body {
   text-align:right;
 }
 
+/* =======================
+   ChatList (recientes + amigos)
+   ======================= */
+.chat-list {
+  max-width: 860px;
+  margin: 1rem auto;
+  background: var(--chat-panel);
+  border: 1px solid var(--chat-border);
+  border-radius: 12px;
+  box-shadow: 0 6px 24px rgba(0,0,0,.06);
+  overflow: hidden;
+}
+
+.chat-list > h2 {
+  padding: 14px 16px;
+  background: linear-gradient(180deg, #fff, #fafafa);
+  border-bottom: 1px solid var(--chat-border);
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.chat-list section {
+  padding: 10px 12px 14px;
+}
+
+.chat-list section + section {
+  border-top: 1px dashed var(--chat-border);
+}
+
+.chat-list section > h3 {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: #334155;
+  letter-spacing: .2px;
+  margin: 6px 4px 10px;
+  text-transform: uppercase;
+}
+
+/* Lista */
+.chat-list ul {
+  list-style: none;
+  display: grid;
+  gap: 8px;
+  padding: 0 4px;
+}
+
+/* Ítems */
+.chat-list-item {
+  background: #fff;
+  border: 1px solid var(--chat-border);
+  border-radius: 12px;
+  box-shadow: 0 1px 4px rgba(0,0,0,.04);
+  transition: transform var(--transition-fast), box-shadow var(--transition-fast), background var(--transition-fast);
+  overflow: hidden;
+}
+
+.chat-list-item:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 20px rgba(0,0,0,.08);
+  background: #fefefe;
+}
+
+/* Enlace/acción que envuelve el contenido */
+.chat-list-item > a,
+.chat-list-item > button.btn-link-like {
+  display: flex;
+  width: 100%;
+  gap: 12px;
+  padding: 12px 14px;
+  text-align: left;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+}
+
+/* “Avatar” placeholder (inicial) por si lo usas en el futuro */
+.chat-list .avatar-wrap {
+  display: grid;
+  place-items: center;
+  min-width: 40px;
+  height: 40px;
+  border-radius: 8px;
+  background: var(--secondary-color);
+  color: var(--primary-hover);
+  font-weight: 700;
+  text-transform: uppercase;
+  user-select: none;
+}
+.chat-list .avatar { /* si algún día añades imágenes */
+  width: 40px; height: 40px; border-radius: 8px; object-fit: cover;
+}
+
+/* Texto */
+.chat-list-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0; /* para que el ellipsis funcione */
+}
+.chat-list-text strong {
+  font-size: 1rem;
+  color: #0f172a;
+  line-height: 1.2;
+}
+.chat-list-text span,
+.chat-list-text em {
+  font-size: .9rem;
+  color: var(--chat-muted);
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: min(72vw, 620px);
+}
+
+/* Botón estilo “link” para Amigos */
+.btn-link-like {
+  color: inherit;
+}
+.btn-link-like:hover .chat-list-text strong {
+  color: var(--primary-hover);
+}
+
+/* Badges pequeñitos (opcional) */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: var(--secondary-color);
+  color: var(--primary-hover);
+}
+
+/* Estados vacíos/cargando */
+.chat-list p {
+  color: var(--chat-muted);
+}
+.chat-list .skeleton {
+  height: 54px;
+  border-radius: 12px;
+  background: linear-gradient(90deg, #f4f4f4, #eeeeee, #f4f4f4);
+  background-size: 200% 100%;
+  animation: loadingShine 1.2s linear infinite;
+  border: 1px solid var(--chat-border);
+}
+@keyframes loadingShine {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+/* Responsive */
+@media (max-width: 640px){
+  .chat-list { margin: .5rem; }
+  .chat-list > h2 { font-size: 1.1rem; padding: 12px; }
+  .chat-list section { padding: 8px; }
+  .chat-list-item > a,
+  .chat-list-item > button.btn-link-like { padding: 10px 12px; gap: 10px; }
+  .chat-list .avatar-wrap { min-width: 36px; height: 36px; border-radius: 10px; }
+  .chat-list-text strong { font-size: .98rem; }
+  .chat-list-text span,
+  .chat-list-text em { font-size: .86rem; max-width: 80vw; }
+}
+
 /* ============== Tipos & estados extra (opcional) ============== */
 /* indicador de "escribiendo..." si lo usas */
 .chat-typing{

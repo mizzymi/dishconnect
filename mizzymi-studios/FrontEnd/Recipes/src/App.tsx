@@ -9,6 +9,7 @@ import UserPanel from './pages/UserPanel';
 import EditRecipe from './pages/EditRecipe';
 import UserProfile from './pages/UserProfile';
 import ChatRoom from './pages/ChatRoom';
+import ChatList from './pages/ChatList';
 
 const App = () => {
   return (
@@ -18,10 +19,14 @@ const App = () => {
       <Route path="/register" element={<Register />} />
       <Route path="/recipes/:id" element={<RecipeDetail />} />
       <Route path="/u/:id" element={<UserProfile />} />
+      <Route path="/chats" element={
+        <ProtectedRoute>
+          <ChatList />
+        </ProtectedRoute>} />
       <Route path="/chat/:convId" element={
-          <ProtectedRoute>
-            <ChatRoom />
-          </ProtectedRoute>} />
+        <ProtectedRoute>
+          <ChatRoom />
+        </ProtectedRoute>} />
       <Route
         path="/panel"
         element={
