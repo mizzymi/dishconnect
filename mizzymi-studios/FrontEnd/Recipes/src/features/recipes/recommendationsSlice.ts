@@ -35,17 +35,33 @@ export const fetchRecommendations = createAsyncThunk<Recipe[]>(
   }
 );
 
-export const sendFeedback = createAsyncThunk<
-  { recipeId: string; action: FeedbackAction; rating?: number },
-  { recipeId: string; action: FeedbackAction; rating?: number }
->(
-  'recommendations/feedback',
-  async (payload) => {
-    await api.post('recommendations/me/feedback', payload);
-    return payload;
+export const sendFeedback = createAsyncThunk(
+  'recommendations/sendFeedback',
+  async (
+    { recipeId, action }: { recipeId: string; action: FeedbackAction },
+    { rejectWithValue }
+  ) => {
+    try {
+      if (action === 'view') {
+        // Ajusta el payload/endpoint a lo que tu backend espere para registrar una vista
+        await api.post(`/recommendations/me/feedback/${recipeId}`, { view: true });
+        return { ok: true };
+      }
+
+      const body =
+        action === 'like'
+          ? { like: true, dislike: false }
+          : action === 'dislike'
+          ? { like: false, dislike: true }
+          : { like: false, dislike: false };
+
+      const { data } = await api.post(`/recommendations/me/feedback/${recipeId}`, body);
+      return data;
+    } catch (e: any) {
+      return rejectWithValue(e?.response?.data || 'Error enviando feedback');
+    }
   }
 );
-
 export const addNotInterested = createAsyncThunk<
   NotInterestedPayload,
   NotInterestedPayload
