@@ -79,7 +79,7 @@ export default function ChatList() {
     }
   };
 
-  if (loading) return <div className="chat-list"><h2>Mis chats</h2><p>Cargando…</p></div>;
+  if (loading) return <div className="chat-list"><h2>Mis chats</h2><div className='loader'></div></div>;
 
   return (
     <div className="chat-list">

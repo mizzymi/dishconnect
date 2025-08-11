@@ -158,7 +158,7 @@ export default function NotificationBell() {
                 className="notif__msgchip"
                 onClick={() => {
                   setOpen(false);
-                  navigate('/chat'); // si tienes listado de chats. Ajusta si usas /chat/:convId
+                  navigate('/chats'); 
                 }}
                 title="Ir al chat"
               >
