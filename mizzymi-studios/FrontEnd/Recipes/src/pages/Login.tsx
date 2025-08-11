@@ -11,7 +11,6 @@ export const Login = () => {
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
   const toast = useToast();
-
   const onSubmit = async (data: LoginForm) => {
     try {
       await dispatch(login(data)).unwrap();
@@ -54,6 +53,8 @@ export const Login = () => {
       />
 
       <button type="submit" className="btn btn-primary mt-2">Iniciar sesión</button>
+
+      <p className='flexlaterl mt-2 '>¿No tienes cuenta? <button type='button' className='btn-primary btn-friend' onClick={() => navigate('/register')} >Registrar</button></p>
     </form>
   );
 };

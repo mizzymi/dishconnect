@@ -96,10 +96,18 @@ export default function UserPanel() {
   
   const dispatch = useDispatch();
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    const ok = await toast.confirm('¿Seguro que quieres cerrar sesión?', {
+      okText: 'Sí, cerrar sesión',
+      cancelText: 'Cancelar',
+    });
+    if (!ok) return;
     dispatch(logout());
     navigate('/login');
+    toast.showToast('Sesión cerrada', 'info');
   };
+  // ...
+
 
   return (
     <div className="p-2">

@@ -225,6 +225,7 @@ body {
   display: flex;
   flex-direction: column;
   height: 100%;
+  gap: 0.5rem;
 }
 
 /* === DETALLE DE RECETAS === */
@@ -553,8 +554,8 @@ body {
   border-radius: .5rem;
   padding: .6rem .8rem;
   box-shadow: 0 8px 24px rgba(0,0,0,.08);
-  min-width: 100%;
-  max-width: 18rem;
+  width: 100%;
+  max-width: 30rem;
   animation: toastIn .14s ease-out;
   color: var(--text-color);
 }
@@ -614,16 +615,6 @@ body {
     font-size: 0.8rem;
     padding: 0.3rem 0.6rem;
   }
-}
-
-@media (max-width: 599px) {
-  .notif__menu {
-    position: absolute;
-    right: auto;
-    left: 0;
-    width: 100vw;
-  }
-
 }
 
 /* === ACCESIBILIDAD: reducir movimiento si el usuario lo pide === */

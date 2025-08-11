@@ -15,7 +15,6 @@ import NotificationBell from './NotificationBell';
 import HomeIcon from '@mui/icons-material/Home';
 import AddCircleOutlineIcon from '@mui/icons-material/AddCircleOutline';
 import LoginIcon from '@mui/icons-material/Login';
-import PersonAddIcon from '@mui/icons-material/PersonAdd';
 import RestaurantMenuIcon from '@mui/icons-material/RestaurantMenu';
 import { Person2Rounded } from '@mui/icons-material';
 
@@ -93,15 +92,6 @@ const NavBar = () => {
                       onClick={() => navigate('/login')}
                     >
                       <LoginIcon />
-                    </IconButton>
-                  </Tooltip>
-                  <Tooltip title="Registrar">
-                    <IconButton
-                      color="inherit"
-                      aria-label="Registrar"
-                      onClick={() => navigate('/register')}
-                    >
-                      <PersonAddIcon />
                     </IconButton>
                   </Tooltip>
                 </>
@@ -182,7 +172,7 @@ const NavBar = () => {
           }}
         >
           {!token ? (
-            <>
+            <div className='grid'>
               <button
                 className="btn btn-secondary"
                 onClick={() => navigate('/login')}
@@ -195,7 +185,7 @@ const NavBar = () => {
               >
                 Registrar
               </button>
-            </>
+            </div>
           ) : (
             <>
               <Tooltip title="Nueva receta">
