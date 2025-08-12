@@ -26,24 +26,10 @@ export default function StarRating({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [recipeId]);
 
-  const stars = [1, 2, 3, 4, 5];
-  const activeThreshold = Math.round(avg); // rellena por promedio
-
   return (
     <div className="stars" aria-label={ariaLabel}>
-      <div className="stars__icons" role="img" aria-hidden={false} title={`${avg.toFixed(2)} / 5`}>
-        {stars.map((s) => (
-          <span
-            key={s}
-            className="star"
-            aria-hidden={activeThreshold >= s ? 'false' : 'true'}
-          >
-            {activeThreshold >= s ? '★' : '☆'}
-          </span>
-        ))}
-      </div>
       <small className="stars__summary">
-        ({count}) {avg.toFixed(2)} / 5
+       <span className='star' role="img" aria-hidden={false}>★</span>{avg.toFixed(2)}
       </small>
     </div>
   );

@@ -6,11 +6,8 @@ interface FiltrosProps {
   setDifficultyFilter: (val: string) => void;
   maxStepsFilter: string;
   setMaxStepsFilter: (val: string) => void;
-  tagFilter: string[];
-  setTagFilter: (vals: string[]) => void;
   searchText: string;
   setSearchText: (val: string) => void;
-  allTags: string[];
 }
 
 interface TagOption {
@@ -31,16 +28,12 @@ export function FiltrosComponent({
   setDifficultyFilter,
   maxStepsFilter,
   setMaxStepsFilter,
-  tagFilter,
-  setTagFilter,
   searchText,
   setSearchText,
-  allTags,
 }: FiltrosProps) {
   const [showFilters, setShowFilters] = useState(false);
 
   const difficulties = ["Fácil", "Media", "Difícil"];
-  const tagOptions = allTags.map((tag) => ({ value: tag, label: tag }));
 
   return (
     <div>
@@ -98,21 +91,6 @@ export function FiltrosComponent({
               }}
               placeholder="Máximo pasos"
               className="input"
-            />
-          </div>
-
-          <div className="flex">
-            <label>Filtrar por etiquetas:</label>
-            <Select
-              options={tagOptions}
-              isMulti
-              components={{ Option: CustomOption }}
-              onChange={(selected) => {
-                const values = selected ? selected.map((s) => s.value) : [];
-                setTagFilter(values);
-              }}
-              value={tagOptions.filter((option) => tagFilter.includes(option.value))}
-              placeholder="Selecciona etiquetas..."
             />
           </div>
         </div>

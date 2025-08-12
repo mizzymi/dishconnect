@@ -90,7 +90,16 @@ export default function UserPanel() {
     }
   };
 
-  const removeFriend = async (userId: string) => {
+  const removeFriend = async (userId: string, friendName?: string) => {
+    const ok = await toast.confirm(
+      `¿Seguro que quieres eliminar a ${friendName || 'este amigo'}?`,
+      { okText: 'Sí, eliminar', cancelText: 'Cancelar' }
+    );
+    if (!ok) {
+      toast.showToast('Operación cancelada', 'info');
+      return;
+    }
+
     try {
       await api.delete(`/users/${userId}/friends`);
       toast.showToast('Amigo eliminado', 'info');
@@ -127,16 +136,15 @@ export default function UserPanel() {
       {profile && <p className="text-body mb-1">Sesión: <b>{profile.username}</b> ({profile.email})</p>}
 
       <div className="tag-container">
-        <button className={`btn ${tab === 'mine' ? 'btn-primary' : 'btn-secondary'}`} onClick={() => setTab('mine')}>Mis recetas</button>
-        <button className={`btn ${tab === 'saved' ? 'btn-primary' : 'btn-secondary'}`} onClick={() => setTab('saved')}>Guardadas</button>
-        <button className={`btn ${tab === 'friends' ? 'btn-primary' : 'btn-secondary'}`} onClick={() => setTab('friends')}>Amigos</button>
+        <button className={`btn-small ${tab === 'mine' ? 'btn-primary' : 'btn-secondary'}`} onClick={() => setTab('mine')}>Mis recetas</button>
+        <button className={`btn-small ${tab === 'saved' ? 'btn-primary' : 'btn-secondary'}`} onClick={() => setTab('saved')}>Guardadas</button>
+        <button className={`btn-small ${tab === 'friends' ? 'btn-primary' : 'btn-secondary'}`} onClick={() => setTab('friends')}>Amigos</button>
         <button
-          className="btn btn-secondary"
+          className="btn-small btn-secondary"
           onClick={handleLogout}
         >
           Cerrar Sesión
         </button>
-        <NavLink to="/" className="btn btn-secondary centertext">Volver al Inicio</NavLink>
       </div>
 
       {/* MIS RECETAS */}
@@ -147,7 +155,6 @@ export default function UserPanel() {
             {myRecipes.map(r => (
               <div key={r._id} className="p-1 mb-2 flex" style={{ background: '#fff', borderRadius: '.5rem', boxShadow: '0 2px 8px rgb(0 0 0 / 0.1)' }}>
                 {r.imageUrl && <img src={`${backendBaseUrl}${r.imageUrl}`} alt={r.title} className="recipe-img" />}
-                <h3 className="text-subheading">{r.title}</h3>
                 <p className="text-body">Valoración: {Number(r.avgRating || 0).toFixed(2)} / 5</p>
                 <div className="flexlaterl">
                   <button className="btn btn-secondary" onClick={() => navigate(`/recipes/${r._id}/edit`)}>Editar</button>
@@ -167,7 +174,6 @@ export default function UserPanel() {
             {saved.map(r => (
               <div key={r._id} className="p-1 mb-2 flex" style={{ background: '#fff', borderRadius: '.5rem', boxShadow: '0 2px 8px rgb(0 0 0 / 0.1)' }}>
                 {r.imageUrl && <img src={`${backendBaseUrl}${r.imageUrl}`} alt={r.title} className="recipe-img" />}
-                <h3 className="text-subheading">{r.title}</h3>
                 <div className="flexlaterl">
                   <button className="btn btn-primary" onClick={() => navigate(`/recipes/${r._id}`)}>Ver</button>
                   <button className="btn btn-secondary" onClick={() => removeSaved(r._id)}>Quitar</button>
@@ -223,11 +229,11 @@ export default function UserPanel() {
                   </span>
                 </div>
                 <button className="btn-friend btn-primary" onClick={async () => {
-                    const { data: conv } = await api.post(`/chats/with/${f._id}`);
-                    navigate(`/chat/${conv._id}`);
-                  }}>
-                    Chatear
-                  </button>
+                  const { data: conv } = await api.post(`/chats/with/${f._id}`);
+                  navigate(`/chat/${conv._id}`);
+                }}>
+                  Chatear
+                </button>
                 <div className="flex">
                   <button className="btn btn-secondary" onClick={() => removeFriend(f._id)}>Eliminar</button>
                   <button className="btn btn-primary" onClick={() => navigate(`/u/${f._id}`)}>Ver perfil</button>

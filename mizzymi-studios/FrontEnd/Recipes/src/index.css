@@ -45,6 +45,9 @@ body {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
 }
+.bg{
+  background-color: #f9f9f9;
+}
 @media (max-width: 599px) {
   .grid {
     grid-template-columns: 1fr;
@@ -63,13 +66,52 @@ body {
     display: grid;
     grid-template-columns: repeat(2, 1fr);
   }
+  .text-body {
+    display: none;
+  }
 }
-
+.icon {
+  width: 1.3rem !important;
+  height: 1.3rem !important;
+}
 .flexlaterl {
   display: flex;
   gap: 1rem;
   align-items: center;
   justify-content: space-between;
+  width: 100%;
+}
+.flexlaterl2{
+  display: flex;
+}
+.gridrecipes {
+  display: grid;
+  position: relative;
+  gap: 0.1rem;
+  grid-template-columns: 5rem 1fr;
+  align-items: center;
+}
+
+.gridrecipes .stars__summary{
+  position: absolute;
+  top: 0.2rem;
+  right: 0.5rem;
+}
+
+.gridrecipes .btn {
+  grid-column: 1 / -1; /* <-- span en todas las columnas del grid */
+}
+
+.grid2 {
+  grid-column: 1 / -1; /* <-- span en todas las columnas del grid */
+  display: grid;
+  justify-content: space-between;
+  align-items: center;
+  grid-template-columns: 2rem 1fr;
+}
+
+.grid2 p{
+  text-align: right;
 }
 
 @media (max-width: 768px) {
@@ -147,7 +189,22 @@ body {
   background: var(--primary-hover);
 }
 
+.sticky {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+}
+
 /* === BOTONES === */
+.btn-small {
+  padding: 0.2rem;
+  border: none;
+  border-radius: var(--border-radius);
+  transition: background-color var(--transition-fast) ease;
+  font-weight: 500;
+  width: 10vw;
+  min-width: 100px;
+}
 .btn {
   padding: 0.75rem 1.5rem;
   font-size: 1rem;
@@ -223,6 +280,8 @@ body {
 .tag-container {
   display: flex;
   flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
   gap: 0.5rem;
   margin: 1rem 0;
 }
@@ -680,8 +739,8 @@ body {
 
 .recipe-img {
   width: 100%;
-  aspect-ratio: 1 / 1;     
-  object-fit: cover;        
+  aspect-ratio: 1 / 1;
+  object-fit: cover;
   display: block;
   border-radius: var(--border-radius);
   box-shadow: 0 4px 10px rgb(0 0 0 / 0.15);

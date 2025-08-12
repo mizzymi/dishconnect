@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useParams, useNavigate, NavLink } from 'react-router-dom';
+import { useParams, useNavigate } from 'react-router-dom';
 import api from '../api/axios';
 import { useToast } from '../components/ToastProvider';
 import FriendButton from '../components/FriendButton';
@@ -70,33 +70,34 @@ export default function UserProfile() {
 
   return (
     <div className="p-2 mainlist">
-      <div className="recipe-detail">
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
-          <h2 className="text-heading">@{user.username}</h2>
-          <FriendButton targetUserId={user._id} />
+      <div className='sticky'>
+        <div className="recipe-detail">
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
+            <h2 className="text-heading">@{user.username}</h2>
+            <FriendButton targetUserId={user._id} />
+          </div>
         </div>
-      </div>
 
-      <div className="tag-container">
-        <button
-          className={`btn ${tab === 'recipes' ? 'btn-primary' : 'btn-secondary'}`}
-          onClick={() => setTab('recipes')}
-        >
-          Recetas
-        </button>
-        <button
-          className={`btn ${tab === 'likes' ? 'btn-primary' : 'btn-secondary'}`}
-          onClick={() => setTab('likes')}
-        >
-          Recetas recomendadas
-        </button>
-        <button
-          className={`btn ${tab === 'friends' ? 'btn-primary' : 'btn-secondary'}`}
-          onClick={() => setTab('friends')}
-        >
-          Amigos
-        </button>
-        <NavLink to="/" className="btn btn-secondary centertext">Volver al Inicio</NavLink>
+        <div className="tag-container">
+          <button
+            className={`btn-small ${tab === 'recipes' ? 'btn-primary' : 'btn-secondary'}`}
+            onClick={() => setTab('recipes')}
+          >
+            Publicaciones
+          </button>
+          <button
+            className={`btn-small ${tab === 'likes' ? 'btn-primary' : 'btn-secondary'}`}
+            onClick={() => setTab('likes')}
+          >
+            Recomendadas
+          </button>
+          <button
+            className={`btn-small ${tab === 'friends' ? 'btn-primary' : 'btn-secondary'}`}
+            onClick={() => setTab('friends')}
+          >
+            Amigos
+          </button>
+        </div>
       </div>
 
       {/* TAB: Recetas publicadas */}
@@ -115,7 +116,6 @@ export default function UserProfile() {
                 }}
               >
                 {r.imageUrl && <img src={`${backendBaseUrl}${r.imageUrl}`} alt={r.title} className="recipe-img" />}
-                <h3 className="text-subheading">{r.title}</h3>
                 <p className="text-small">⭐ {(Number(r.avgRating) || 0).toFixed(2)}</p>
                 <button className="btn btn-primary" onClick={() => navigate(`/recipes/${r._id}`)}>Ver</button>
               </div>
@@ -144,7 +144,6 @@ export default function UserProfile() {
                   }}
                 >
                   {r.imageUrl && <img src={`${backendBaseUrl}${r.imageUrl}`} alt={r.title} className="recipe-img" />}
-                  <h3 className="text-subheading">{r.title}</h3>
                   <p className="text-small">⭐ {(Number(r.avgRating) || 0).toFixed(2)}</p>
                   <button className="btn btn-primary" onClick={() => navigate(`/recipes/${r._id}`)}>Ver</button>
                 </div>

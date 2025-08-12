@@ -47,10 +47,6 @@ export const RecipeList = () => {
     )
   );
 
-  const allTags = Array.from(new Set(
-    recipes.flatMap(r => r.tags?.map(tag => typeof tag === 'string' ? tag : tag.name) || [])
-  )).sort();
-
   const backendBaseUrl = 'https://backendrecipes.reimii.com';
 
   if (loading) return <div className="loader" />;
@@ -58,18 +54,17 @@ export const RecipeList = () => {
   return (
     <div className='mainlist'>
       <h2 className="text-heading">Todas las recetas</h2>
+      <div className='sticky bg'>
+        <FiltrosComponent
+          difficultyFilter={difficultyFilter}
+          setDifficultyFilter={setDifficultyFilter}
+          maxStepsFilter={maxStepsFilter}
+          setMaxStepsFilter={setMaxStepsFilter}
+          searchText={searchText}
+          setSearchText={setSearchText}
+        />
+      </div>
 
-      <FiltrosComponent
-        difficultyFilter={difficultyFilter}
-        setDifficultyFilter={setDifficultyFilter}
-        maxStepsFilter={maxStepsFilter}
-        setMaxStepsFilter={setMaxStepsFilter}
-        tagFilter={tagFilter}
-        setTagFilter={setTagFilter}
-        searchText={searchText}
-        setSearchText={setSearchText}
-        allTags={allTags}
-      />
 
       {filteredRecipes.length === 0 && (
         <p>No se encontraron recetas con los filtros seleccionados.</p>
@@ -78,7 +73,7 @@ export const RecipeList = () => {
         {filteredRecipes.map((r) => (
           <div
             key={r._id}
-            className="p-1 mb-2 flex"
+            className="p-1 mb-2 gridrecipes"
             style={{
               backgroundColor: 'white',
               borderRadius: '0.5rem',
@@ -87,19 +82,22 @@ export const RecipeList = () => {
             }}
             onClick={() => navigate(`/recipes/${r._id}`)}
           >
+            <img
+              src={`${backendBaseUrl}${r.imageUrl}`}
+              alt={r.title}
+              className="recipe-img"
+            />
             <div className='flexlaterl'>
-              <img
-                src={`${backendBaseUrl}${r.imageUrl}`}
-                alt={r.title}
-                className="recipe-img"
-              />
-              <h3 className="text-subheading">{r.title}</h3>
+              <h3>{r.title}</h3>
+              <StarRating recipeId={r._id} initialAvg={Number(r.avgRating) || 0} />
             </div>
-            <p><strong>Hecho por: <em>@{r.author?.username}</em></strong></p>
-            <p className="text-body">{r.description}</p>
-            <p><strong>Pasos:</strong> {r.steps.length}</p>
-            <p><strong>Etiquetas:</strong> {r.tags?.map(t => typeof t === 'string' ? t : t.name).join(', ')}</p>
-            <StarRating recipeId={r._id} initialAvg={Number(r.avgRating) || 0} />
+            <div className='grid2'>
+              <div className='flexlaterl2'>
+                <img className='icon' src="/steps.png" />
+                <p>{r.steps.length}</p>
+              </div>
+              <p><strong><em>@{r.author?.username}</em></strong></p>
+            </div>
             <button className="btn btn-primary mt-1">Ver receta</button>
           </div>
         ))}
