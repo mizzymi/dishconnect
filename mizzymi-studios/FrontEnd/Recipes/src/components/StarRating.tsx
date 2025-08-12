@@ -1,69 +1,50 @@
 import { useEffect, useState } from 'react';
 import api from '../api/axios';
-import { useToast } from './ToastProvider';
 
 type Props = {
   recipeId: string;
   initialAvg?: number;
-  onUpdate?: (stats: { avgRating: number; ratingsCount: number }) => void;
+  initialCount?: number;
+  ariaLabel?: string;
 };
 
-export default function StarRating({ recipeId, initialAvg = 0, onUpdate }: Props) {
+export default function StarRating({
+  recipeId,
+  initialAvg = 0,
+  initialCount = 0,
+  ariaLabel = 'Valoración media'
+}: Props) {
   const [avg, setAvg] = useState<number>(initialAvg);
-  const [count, setCount] = useState<number>(0);
-  const [hover, setHover] = useState<number | null>(null);
-  const [mine, setMine] = useState<number | null>(null);
-  const toast = useToast();
+  const [count, setCount] = useState<number>(initialCount);
 
   useEffect(() => {
+    if (!recipeId) return;
     api.get(`/recipes/${recipeId}/ratings`).then(res => {
-      setAvg(res.data.avgRating || 0);
-      setCount(res.data.ratingsCount || 0);
+      setAvg(res.data.avgRating ?? initialAvg);
+      setCount(res.data.ratingsCount ?? initialCount);
     }).catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [recipeId]);
 
-  const handleRate = async (value: number) => {
-    try {
-      const res = await api.post(`/recipes/${recipeId}/rate`, { value });
-      setAvg(res.data.avgRating);
-      setCount(res.data.ratingsCount);
-      setMine(value);
-      onUpdate?.(res.data);
-      toast.showToast(`Has valorado con ${value}★`, 'success');
-    } catch (e: any) {
-      const status = e?.response?.status;
-      if (status === 401 || status === 403) {
-        toast.showToast('Inicia sesión para valorar', 'error');
-      } else {
-        toast.showToast(e?.response?.data?.message || 'Error al valorar', 'error');
-      }
-    }
-  };
-
   const stars = [1, 2, 3, 4, 5];
-  const activeThreshold = hover ?? mine ?? Math.round(avg);
+  const activeThreshold = Math.round(avg); // rellena por promedio
 
   return (
-    <div className="stars">
-      <div className="stars__icons" role="radiogroup" aria-label="Valoración">
+    <div className="stars" aria-label={ariaLabel}>
+      <div className="stars__icons" role="img" aria-hidden={false} title={`${avg.toFixed(2)} / 5`}>
         {stars.map((s) => (
-          <button
+          <span
             key={s}
-            className="star btn-ghost"
-            type="button"
-            role="radio"
-            aria-checked={activeThreshold >= s}
-            aria-pressed={activeThreshold >= s}
-            onMouseEnter={() => setHover(s)}
-            onMouseLeave={() => setHover(null)}
-            onClick={() => handleRate(s)}
-            title={`${s} estrellas`}
+            className="star"
+            aria-hidden={activeThreshold >= s ? 'false' : 'true'}
           >
             {activeThreshold >= s ? '★' : '☆'}
-          </button>
+          </span>
         ))}
       </div>
-      <small className="stars__summary">({count}) {avg.toFixed(2)} / 5</small>
+      <small className="stars__summary">
+        ({count}) {avg.toFixed(2)} / 5
+      </small>
     </div>
   );
 }

@@ -3,10 +3,10 @@ import { useParams } from 'react-router-dom';
 import { useAppDispatch, useAppSelector } from '../hooks/useRedux';
 import { fetchRecipe, fetchRelatedRecipes } from '../features/recipes/recipeSlice';
 import { useNavigate } from 'react-router-dom';
-import StarRating from '../components/StarRating';
 import Comments from '../components/Comments';
 import SaveButton from '../components/SaveButton';
 import LikeBar from '../components/LikeBar';
+import StarRatingEditor from '../components/StarRatingEditor';
 
 export const RecipeDetail = () => {
   const { id } = useParams();
@@ -31,14 +31,8 @@ export const RecipeDetail = () => {
   if (error || !current) return <p className="text-error">Error al cargar la receta.</p>;
 
   return (
-    <div className="recipe-detail">
+    <div className="recipe-detail mainlist">
       <h2 className="text-heading">{current.title}</h2>
-      <div className='flexlaterl'>
-
-        <StarRating recipeId={current._id} initialAvg={Number(current.avgRating) || 0} />
-        <LikeBar recipeId={current._id}/>
-
-      </div>
       <p className="text-subtle">Por:
         <span className="link" onClick={() => navigate(`/u/${current.author?._id}`)}>
           @{current.author?.username}
@@ -77,7 +71,17 @@ export const RecipeDetail = () => {
           <li key={idx}>{step}</li>
         ))}
       </ol>
+      <div className='flexlaterl'>
 
+        <StarRatingEditor
+          recipeId={current._id}
+          initialAvg={Number(current.avgRating) || 0}
+          initialMine={current.mineRating ?? null}
+        />
+
+        <LikeBar recipeId={current._id} />
+
+      </div>
       <SaveButton recipeId={current._id} />
 
       <h3 className="text-subheading">Comentarios</h3>

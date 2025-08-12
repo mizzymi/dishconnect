@@ -33,6 +33,7 @@ const NavBar = () => {
         sx={{
           backgroundColor: 'var(--primary-color)',
           boxShadow: 'none',
+          userSelect: 'none',
           padding: '0.25rem 0.5rem',
         }}
       >
@@ -45,34 +46,43 @@ const NavBar = () => {
             gap: '0.25rem',
           }}
         >
-          <Typography
-            onClick={() => navigate('/recipes')}
-            sx={{
-              fontSize: '1.5rem',
-              fontWeight: 600,
-              color: 'white',
-              cursor: 'pointer',
-              textAlign: 'center',
-              width: '100%',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: '0.35rem',
-            }}
-          >
-            <RestaurantMenuIcon sx={{ fontSize: '1.4rem' }} />
-            Recetas
-          </Typography>
-
-          <Box
-            sx={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              width: '100%',
-            }}
-          >
+          <Box sx={{ display: 'flex', flex: '1', alignItems: 'center', gap: '0.25rem' }}>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
+              {/* Campana de notificaciones */}
+              <NotificationBell />
+            </Box>
+            <Typography
+              onClick={() => navigate('/recipes')}
+              sx={{
+                fontSize: '1.5rem',
+                fontWeight: 600,
+                color: 'white',
+                cursor: 'pointer',
+                textAlign: 'center',
+                width: '100%',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '0.35rem',
+              }}
+            >
+              <RestaurantMenuIcon sx={{ fontSize: '1.4rem' }} />
+              DishConnect
+            </Typography>
+            <Tooltip title="Mis chats">
+              <IconButton
+                color="inherit"
+                aria-label="Mis chats"
+                onClick={() => navigate('/chats')}
+              >
+                <ChatBubbleRounded />
+              </IconButton>
+            </Tooltip>
+          </Box>
+          <Box
+            className="nav-barmovile"
+          >
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-around', gap: '0.25rem' }}>
               <Tooltip title="Inicio">
                 <IconButton
                   color="inherit"
@@ -115,22 +125,8 @@ const NavBar = () => {
                       <Person2Rounded />
                     </IconButton>
                   </Tooltip>
-                  <Tooltip title="Mis chats">
-                    <IconButton
-                      color="inherit"
-                      aria-label="Mis chats"
-                      onClick={() => navigate('/chats')}
-                    >
-                      <ChatBubbleRounded />
-                    </IconButton>
-                  </Tooltip>
                 </>
               )}
-            </Box>
-
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
-              {/* Campana de notificaciones */}
-              <NotificationBell />
             </Box>
           </Box>
         </Toolbar>
@@ -146,6 +142,7 @@ const NavBar = () => {
         backgroundColor: 'var(--primary-color)',
         padding: '0.5rem 1rem',
         boxShadow: 'none',
+        userSelect: 'none',
       }}
     >
       <Toolbar
@@ -168,7 +165,8 @@ const NavBar = () => {
             textAlign: 'left',
           }}
         >
-          Recetas
+          <RestaurantMenuIcon sx={{ fontSize: '1.4rem' }} />
+          DishConnect
         </Typography>
 
         <div

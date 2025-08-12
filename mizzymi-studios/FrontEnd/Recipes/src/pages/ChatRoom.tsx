@@ -155,7 +155,7 @@ export default function ChatRoom() {
   .then(() => socket?.emit('conversation:read', { convId }))
   .catch(() => {});
   return (
-    <div className="chat">
+    <div className="chat mainlist">
       <div className="chat-messages" ref={listRef}>
         {msgs.map((m: ChatMessage) => {
           const isMine = myId && extractId(m.from) === myId;

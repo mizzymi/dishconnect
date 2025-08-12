@@ -99,7 +99,7 @@ export default function EditRecipe() {
   if (loading || !form) return <div className="loader" />;
 
   return (
-    <form onSubmit={submit} className="p-2 recipe-detail">
+    <form onSubmit={submit} className="p-2 recipe-detail mainlist">
       <h2 className="text-heading">Editar receta</h2>
 
       <input

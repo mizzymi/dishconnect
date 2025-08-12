@@ -5,7 +5,6 @@ const path = require('path');
 const fs = require('fs');
 const dotenv = require('dotenv');
 dotenv.config();
-
 const Recipe = require('../models/Recipe');
 const Tag = require('../models/Tag');
 const User = require('../models/User');
@@ -16,6 +15,27 @@ const { sendMailOrLog } = require('../utils/mailer');    // <- email opcional
 
 const { protect } = require('../middleware/auth');
 const upload = require('../middleware/upload');
+const jwt = require('jsonwebtoken');
+const protectOptional = async (req, res, next) => {
+  try {
+    const auth = req.headers.authorization || '';
+    const hasBearer = auth.startsWith('Bearer ');
+    if (!hasBearer) return next();
+
+    const token = auth.split(' ')[1];
+    if (!token) return next();
+
+    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    if (!decoded?.id) return next();
+
+    const user = await User.findById(decoded.id).select('-password');
+    if (user) req.user = user;
+  } catch (err) {
+    // Si el token es inválido/expirado, simplemente seguimos como no autenticado
+    console.warn('[protectOptional] token inválido/expirado:', err.message);
+  }
+  next();
+};
 
 /* ===========================
    Helpers
@@ -179,14 +199,36 @@ router.get('/', async (req, res) => {
 /* ===========================
    Read One
    =========================== */
-router.get('/:id', async (req, res) => {
+router.get('/:id', protectOptional, async (req, res) => {
   try {
     const recipe = await Recipe.findById(req.params.id)
-      .populate('tags','name')
-      .populate('author', 'username');
-    if (!recipe) return res.status(404).json({ message: 'Recipe not found' });
+      .populate('author', 'username')
+      .populate('tags', 'name')
+      .lean();
+
+    if (!recipe) {
+      return res.status(404).json({ message: 'Recipe not found' });
+    }
+
+    // Calcular mineRating según el usuario actual
+    if (req.user) {
+      const myRating = (recipe.ratings || []).find(
+        r => r.user.toString() === req.user._id.toString()
+      );
+      recipe.mineRating = myRating ? myRating.value : null;
+    } else {
+      recipe.mineRating = null;
+    }
+
+    // Calcular avgRating y ratingsCount (si no quieres depender del valor guardado)
+    recipe.ratingsCount = recipe.ratings?.length || 0;
+    recipe.avgRating = recipe.ratingsCount
+      ? recipe.ratings.reduce((sum, r) => sum + r.value, 0) / recipe.ratingsCount
+      : 0;
+
     res.json(recipe);
-  } catch (error) {
+  } catch (e) {
+    console.error(e);
     res.status(500).json({ message: 'Server error' });
   }
 });
@@ -302,38 +344,58 @@ router.post('/:id/favorite', protect, async (req, res) => {
    =========================== */
 router.post('/:id/rate', protect, async (req, res) => {
   try {
-    const { value } = req.body;
-    if (![1, 2, 3, 4, 5].includes(Number(value))) {
+    const newValue = Number(req.body.value);
+    if (![1, 2, 3, 4, 5].includes(newValue)) {
       return res.status(400).json({ message: 'Value must be 1-5' });
     }
+
     const recipe = await Recipe.findById(req.params.id).populate('author', 'email username');
     if (!recipe) return res.status(404).json({ message: 'Recipe not found' });
 
-    const existing = (recipe.ratings || []).find(r => r.user.toString() === req.user._id.toString());
+    recipe.ratings = recipe.ratings || [];
+    const existing = recipe.ratings.find(r => r.user.toString() === req.user._id.toString());
+
+    let shouldNotify = false;
+    let unchanged = false;
+
     if (existing) {
-      existing.value = Number(value);
-      existing.createdAt = new Date();
+      if (existing.value !== newValue) {
+        existing.value = newValue;
+        existing.createdAt = new Date();
+        shouldNotify = true;
+      } else {
+        unchanged = true; // misma nota que ya tenía
+      }
     } else {
-      recipe.ratings = recipe.ratings || [];
-      recipe.ratings.push({ user: req.user._id, value: Number(value) });
+      recipe.ratings.push({ user: req.user._id, value: newValue });
+      shouldNotify = true; // primera vez sí notifica
     }
+
     await recipe.save();
     const avg = await recalcAvgRating(recipe._id);
 
-    // Notificar autor (fire-and-forget)
-    setImmediate(async () => {
-      try {
-        if (recipe.author && recipe.author._id.toString() !== req.user._id.toString()) {
-          const message = `Tu receta "${recipe.title}" ha recibido una valoración de ${value}★.`;
+    if (shouldNotify && recipe.author && recipe.author._id.toString() !== req.user._id.toString()) {
+      setImmediate(async () => {
+        try {
+          const message = `Tu receta "${recipe.title}" ha recibido una valoración de ${newValue}★.`;
           await Notification.create({ user: recipe.author._id, type: 'rating', recipe: recipe._id, message });
           if (recipe.author.email) {
             await sendMailOrLog({ to: recipe.author.email, subject: 'Nueva valoración de tu receta', text: message });
           }
-        }
-      } catch (e) { console.error('[notify rating] ', e); }
-    });
+        } catch (e) { console.error('[notify rating] ', e); }
+      });
+    }
 
-    res.json({ avgRating: avg, ratingsCount: recipe.ratings.length });
+    // mineRating es la nota del usuario actual tras la operación
+    const mineRating = newValue;
+
+    res.json({
+      avgRating: avg,
+      ratingsCount: recipe.ratings.length,
+      mineRating,
+      unchanged,     // true si intentó poner la misma nota que ya tenía
+      shouldNotify,  // informativo
+    });
   } catch (e) {
     console.error(e);
     res.status(500).json({ message: 'Server error' });

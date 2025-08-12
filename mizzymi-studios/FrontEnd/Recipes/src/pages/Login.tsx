@@ -23,7 +23,7 @@ export const Login = () => {
   };
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="p-2">
+    <form onSubmit={handleSubmit(onSubmit)} className="p-2 mainlist">
       <h2 className="text-heading">Iniciar sesión</h2>
 
       <label>Email</label>

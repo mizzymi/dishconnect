@@ -56,7 +56,7 @@ export const RecipeList = () => {
   if (loading) return <div className="loader" />;
 
   return (
-    <div>
+    <div className='mainlist'>
       <h2 className="text-heading">Todas las recetas</h2>
 
       <FiltrosComponent
@@ -95,6 +95,7 @@ export const RecipeList = () => {
               />
               <h3 className="text-subheading">{r.title}</h3>
             </div>
+            <p><strong>Hecho por: <em>@{r.author?.username}</em></strong></p>
             <p className="text-body">{r.description}</p>
             <p><strong>Pasos:</strong> {r.steps.length}</p>
             <p><strong>Etiquetas:</strong> {r.tags?.map(t => typeof t === 'string' ? t : t.name).join(', ')}</p>

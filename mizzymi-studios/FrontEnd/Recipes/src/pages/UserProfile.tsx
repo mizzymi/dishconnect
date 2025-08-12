@@ -69,7 +69,7 @@ export default function UserProfile() {
   if (!user) return <p className="text-error">Usuario no encontrado</p>;
 
   return (
-    <div className="p-2">
+    <div className="p-2 mainlist">
       <div className="recipe-detail">
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
           <h2 className="text-heading">@{user.username}</h2>
@@ -103,7 +103,7 @@ export default function UserProfile() {
       {tab === 'recipes' && (
         <>
           {recipes.length === 0 && <p className="text-body">Este usuario aún no ha publicado recetas.</p>}
-          <div className="grid">
+          <div className="grid profile">
             {recipes.map(r => (
               <div
                 key={r._id}
@@ -116,7 +116,6 @@ export default function UserProfile() {
               >
                 {r.imageUrl && <img src={`${backendBaseUrl}${r.imageUrl}`} alt={r.title} className="recipe-img" />}
                 <h3 className="text-subheading">{r.title}</h3>
-                <p className="text-body">{r.description}</p>
                 <p className="text-small">⭐ {(Number(r.avgRating) || 0).toFixed(2)}</p>
                 <button className="btn btn-primary" onClick={() => navigate(`/recipes/${r._id}`)}>Ver</button>
               </div>
@@ -133,7 +132,7 @@ export default function UserProfile() {
           ) : liked.length === 0 ? (
             <p className="text-body">Este usuario aún no ha recomendado ninguna receta.</p>
           ) : (
-            <div className="grid">
+            <div className="grid profile">
               {liked.map(r => (
                 <div
                   key={r._id}
@@ -146,7 +145,6 @@ export default function UserProfile() {
                 >
                   {r.imageUrl && <img src={`${backendBaseUrl}${r.imageUrl}`} alt={r.title} className="recipe-img" />}
                   <h3 className="text-subheading">{r.title}</h3>
-                  <p className="text-body">{r.description}</p>
                   <p className="text-small">⭐ {(Number(r.avgRating) || 0).toFixed(2)}</p>
                   <button className="btn btn-primary" onClick={() => navigate(`/recipes/${r._id}`)}>Ver</button>
                 </div>

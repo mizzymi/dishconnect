@@ -122,7 +122,7 @@ export default function UserPanel() {
     );
   }
   return (
-    <div className="p-2">
+    <div className="p-2 mainlist">
       <h2 className="text-heading">Mi panel</h2>
       {profile && <p className="text-body mb-1">Sesión: <b>{profile.username}</b> ({profile.email})</p>}
 
@@ -143,7 +143,7 @@ export default function UserPanel() {
       {tab === 'mine' && (
         <>
           {myRecipes.length === 0 && <p className="text-body">Todavía no has publicado recetas.</p>}
-          <div className="grid">
+          <div className="grid profile">
             {myRecipes.map(r => (
               <div key={r._id} className="p-1 mb-2 flex" style={{ background: '#fff', borderRadius: '.5rem', boxShadow: '0 2px 8px rgb(0 0 0 / 0.1)' }}>
                 {r.imageUrl && <img src={`${backendBaseUrl}${r.imageUrl}`} alt={r.title} className="recipe-img" />}
@@ -163,12 +163,11 @@ export default function UserPanel() {
       {tab === 'saved' && (
         <>
           {saved.length === 0 && <p className="text-body">No tienes recetas guardadas.</p>}
-          <div className="grid">
+          <div className="grid profile">
             {saved.map(r => (
               <div key={r._id} className="p-1 mb-2 flex" style={{ background: '#fff', borderRadius: '.5rem', boxShadow: '0 2px 8px rgb(0 0 0 / 0.1)' }}>
                 {r.imageUrl && <img src={`${backendBaseUrl}${r.imageUrl}`} alt={r.title} className="recipe-img" />}
                 <h3 className="text-subheading">{r.title}</h3>
-                <p className="text-body">{r.description}</p>
                 <div className="flexlaterl">
                   <button className="btn btn-primary" onClick={() => navigate(`/recipes/${r._id}`)}>Ver</button>
                   <button className="btn btn-secondary" onClick={() => removeSaved(r._id)}>Quitar</button>

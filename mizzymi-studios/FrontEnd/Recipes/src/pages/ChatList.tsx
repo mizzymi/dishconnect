@@ -157,7 +157,7 @@ export default function ChatList() {
     }
 
     return (
-        <div className="chat-list">
+        <div className="chat-list mainlist">
             <h2>Mis chats</h2>
 
             {/* Recientes */}

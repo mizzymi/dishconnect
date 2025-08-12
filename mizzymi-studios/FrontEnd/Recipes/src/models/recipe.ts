@@ -38,6 +38,7 @@ export interface Recipe {
   };
   // stats (opcionalmente pobladas)
   avgRating?: number;
+  mineRating?: number;
   ratingsCount?: number;
   commentsCount?: number;
   score?: number; 

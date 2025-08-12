@@ -186,7 +186,7 @@ export const RecipeForm = () => {
 
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="p-2">
+    <form onSubmit={handleSubmit(onSubmit)} className="p-2 mainlist">
       <h2>Crear Receta</h2>
 
       <h3>Titulo *</h3>
