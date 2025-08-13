@@ -9,9 +9,7 @@ import type { ChatMessage } from '../models/recipe';
 // Extrae un ID de cualquier forma común
 const extractId = (v: any): string => {
   if (!v) return '';
-  if (typeof v === 'object') {
-    return String(v._id ?? v.id ?? v.userId ?? '').trim();
-  }
+  if (typeof v === 'object') return String(v._id ?? v.id ?? v.userId ?? '').trim();
   return String(v).trim();
 };
 
@@ -29,72 +27,171 @@ const useMyId = () => {
   }, [reduxUser]);
 };
 
-export default function ChatRoom() {
-  const { convId } = useParams();
-  const { socket, joinConversation, sendMessage, messagesByConv, setHistory } = useChat();
+// Presencia (compat con tu provider: usa socket si existe)
+function useChatPresence(convId?: string) {
+  const { socket, joinConversation } = useChat() as any;
 
-  const msgs = messagesByConv[convId || ''] || [];
+  useEffect(() => {
+    if (!convId) return;
+
+    // Memoriza el join en el provider (re-join al reconectar)
+    joinConversation(convId);
+
+    // Entrar/salir según visibilidad
+    const onVisibility = () => {
+      if (!socket) return;
+      if (document.visibilityState === 'hidden') socket.emit('presence:leave', convId);
+      else if (socket.connected) socket.emit('presence:enter', convId);
+    };
+    const onBeforeUnload = () => socket?.emit('presence:leave', convId);
+
+    document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('beforeunload', onBeforeUnload);
+
+    // Asegura entrar cuando conecte por primera vez
+    if (socket?.connected) socket.emit('presence:enter', convId);
+    else socket?.once?.('connect', () => socket.emit('presence:enter', convId));
+
+    return () => {
+      socket?.emit('presence:leave', convId);
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('beforeunload', onBeforeUnload);
+    };
+  }, [convId, joinConversation]);
+}
+
+export default function ChatRoom() {
+  // Ruta: /chat/:convId  → convId = id de conversación
+  const { convId: convParam } = useParams<{ convId: string }>();
+  const convId = (convParam ?? '').trim();
+
+  const { socket, joinConversation, sendMessage, messagesByConv, setHistory } = useChat() as any;
+
+  // Presencia
+  useChatPresence(convId || undefined);
+
+  const msgs = messagesByConv[convId] || [];
   const [text, setText] = useState('');
-  const listRef = useRef<HTMLDivElement>(null);
+  const [loading, setLoading] = useState<boolean>(true);
+  const [notFound, setNotFound] = useState<boolean>(false);
+
+  const listRef = useRef<HTMLDivElement>(null); // contenedor con overflow
+  const endRef = useRef<HTMLDivElement>(null);  // sentinel al final
+  const autoStickRef = useRef(true);            // pegado al fondo
+  const didInitialScrollRef = useRef(false);    // scroll inicial por conv
+
   const myId = useMyId();
 
-  // Ref que indica si debemos "pegar" el scroll al fondo automáticamente
-  const autoStickRef = useRef(true);
-
-  const isNearBottom = () => {
-    const el = listRef.current;
-    if (!el) return true;
-    // píxeles desde el fondo
-    const delta = el.scrollHeight - el.scrollTop - el.clientHeight;
-    return delta < 80; // umbral
-  };
-
+  // --- SCROLL ROBUSTO: sentinel + scrollIntoView ---
   const scrollToBottom = (smooth = false) => {
-    const el = listRef.current;
+    const el = endRef.current;
     if (!el) return;
-    el.scrollTo({
-      top: el.scrollHeight,
-      behavior: smooth ? 'smooth' : 'auto',
-    });
+    try {
+      el.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'end' });
+    } catch {
+      const box = listRef.current;
+      if (!box) return;
+      box.scrollTop = box.scrollHeight;
+    }
   };
 
-  // Mantén autoStickRef actualizado según el scroll del usuario
+  // Observa si estamos al fondo (root = listRef)
   useEffect(() => {
-    const el = listRef.current;
-    if (!el) return;
+    const rootEl = listRef.current;
+    const sentinel = endRef.current;
+    if (!rootEl || !sentinel) return;
 
-    const onScroll = () => {
-      autoStickRef.current = isNearBottom();
-    };
+    const io = new IntersectionObserver(
+      (entries) => {
+        autoStickRef.current = !!entries[0]?.isIntersecting;
+      },
+      { root: rootEl, threshold: 1 }
+    );
 
-    el.addEventListener('scroll', onScroll, { passive: true });
-    // set inicial
-    autoStickRef.current = isNearBottom();
-
-    return () => el.removeEventListener('scroll', onScroll);
+    io.observe(sentinel);
+    return () => io.disconnect();
   }, []);
 
-  // Al montar: asegura que arrancamos al fondo (tras el primer render)
+  // Al montar: primer empuje (por si hay caché previa)
   useLayoutEffect(() => {
     requestAnimationFrame(() => scrollToBottom(false));
   }, []);
 
-  // Cuando cambia el número de mensajes: baja si es necesario
+  // Reset del flag al cambiar de conversación
+  useEffect(() => {
+    didInitialScrollRef.current = false;
+  }, [convId]);
+
+  // Auto-scroll inicial cuando ya hay DOM + mensajes
+  useEffect(() => {
+    if (!convId || loading || !msgs.length || didInitialScrollRef.current) return;
+    requestAnimationFrame(() => {
+      scrollToBottom(false);
+      setTimeout(() => scrollToBottom(false), 0);
+    });
+    didInitialScrollRef.current = true;
+  }, [convId, loading, msgs.length]);
+
+  // Cuando cambia el número de mensajes: baja si procede
   useEffect(() => {
     if (!msgs.length) return;
     const last = msgs.at(-1);
     const isMine = !!myId && extractId(last?.from) === myId;
 
-    // Si el último es mío, baja siempre; si no, solo si estamos cerca del fondo
     if (isMine || autoStickRef.current) {
-      requestAnimationFrame(() => scrollToBottom(true));
+      requestAnimationFrame(() => {
+        scrollToBottom(true);
+        setTimeout(() => scrollToBottom(true), 0);
+      });
     }
   }, [msgs.length, myId]);
 
-  // Marcar como leídos al entrar
+  // Guards: convId y 404
+  if (!convId) {
+    return <div className="chat mainlist"><p>Conversación no especificada.</p></div>;
+  }
+  if (notFound) {
+    return (
+      <div className="chat mainlist">
+        <p>Conversación no encontrada.</p>
+      </div>
+    );
+  }
+
+  // Cargar historial al entrar en convId
   useEffect(() => {
-    if (!convId) return;
-    api.patch(`/chats/${convId}/read`).catch(() => {});
+    let cancelled = false;
+    setLoading(true);
+    setNotFound(false);
+
+    // Memoriza join en el provider
+    joinConversation(convId);
+
+    (async () => {
+      try {
+        const { data } = await api.get(`/chats/${convId}/messages?limit=30`);
+        if (cancelled) return;
+        setHistory(convId, data || []);
+
+        // marca leídos tras pintar
+        await new Promise<void>(r => requestAnimationFrame(() => r()));
+        scrollToBottom(false);
+        setTimeout(() => scrollToBottom(false), 0);
+
+        await api.patch(`/chats/${convId}/read`).catch(() => {});
+        socket?.emit?.('conversation:read', { convId });
+      } catch (e: any) {
+        if (!cancelled) {
+          if (e?.response?.status === 404) setNotFound(true);
+          console.error('No se pudo cargar mensajes', e);
+        }
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+
+    return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [convId]);
 
   // Marcar como leídos si entra un mensaje de otro
@@ -104,42 +201,21 @@ export default function ChatRoom() {
     if (!last) return;
     const lastFromId = extractId(last.from);
     if (lastFromId && myId && lastFromId !== myId) {
-      api.patch(`/chats/${convId}/read`).catch(() => {});
+      api.patch(`/chats/${convId}/read`)
+        .then(() => socket?.emit?.('conversation:read', { convId }))
+        .catch(() => {});
     }
-  }, [convId, msgs, myId]);
-
-  // Unirse a la sala + cargar historial
-  useEffect(() => {
-    if (!convId) return;
-    joinConversation(convId); // encola el join
-
-    // si ya está conectado, fuerza el join ahora también
-    if (socket?.connected) {
-      socket.emit('conversation:join', convId);
-    }
-
-    (async () => {
-      const { data } = await api.get(`/chats/${convId}/messages?limit=30`);
-      setHistory(convId, data);
-      // tras cargar historial, baja al fondo
-      requestAnimationFrame(() => scrollToBottom(false));
-    })();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [convId]);
-
-  // Si el socket se reconecta, vuelve a unirte a la sala actual
-  useEffect(() => {
-    if (!convId || !socket?.connected) return;
-    socket.emit('conversation:join', convId);
-  }, [socket?.id, convId, socket?.connected]);
+  }, [convId, msgs, myId, socket]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!text.trim() || !convId) return;
     sendMessage(convId, text.trim());
     setText('');
-    // al enviar, baja al fondo
-    requestAnimationFrame(() => scrollToBottom(true));
+    requestAnimationFrame(() => {
+      scrollToBottom(true);
+      setTimeout(() => scrollToBottom(true), 0);
+    });
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -148,24 +224,33 @@ export default function ChatRoom() {
       if (!text.trim() || !convId) return;
       sendMessage(convId, text.trim());
       setText('');
-      requestAnimationFrame(() => scrollToBottom(true));
+      requestAnimationFrame(() => {
+        scrollToBottom(true);
+        setTimeout(() => scrollToBottom(true), 0);
+      });
     }
   };
-  api.patch(`/chats/${convId}/read`)
-  .then(() => socket?.emit('conversation:read', { convId }))
-  .catch(() => {});
+
   return (
     <div className="chat mainlist">
+      {/* Importante en CSS: .chat { display:flex; flex-direction:column; height:100% } */}
+      {/* y .chat-messages { flex:1; overflow:auto } */}
       <div className="chat-messages" ref={listRef}>
-        {msgs.map((m: ChatMessage) => {
-          const isMine = myId && extractId(m.from) === myId;
-          return (
-            <div key={m._id} className={`msg ${isMine ? 'mine' : ''}`}>
-              <div className="bubble">{m.text}</div>
-              <div className="time">{new Date(m.createdAt).toLocaleTimeString()}</div>
-            </div>
-          );
-        })}
+        {loading ? (
+          <div className="loader" />
+        ) : (
+          msgs.map((m: ChatMessage) => {
+            const isMine = myId && extractId(m.from) === myId;
+            return (
+              <div key={m._id} className={`msg ${isMine ? 'mine' : ''}`}>
+                <div className="bubble">{m.text}</div>
+                <div className="time">{new Date(m.createdAt).toLocaleTimeString()}</div>
+              </div>
+            );
+          })
+        )}
+        {/* Sentinel al final de la lista */}
+        <div ref={endRef} style={{ height: 1 }} />
       </div>
 
       <form className="chat-input" onSubmit={handleSubmit}>
@@ -174,9 +259,10 @@ export default function ChatRoom() {
           value={text}
           onChange={(e) => setText(e.target.value)}
           onKeyDown={handleKeyDown}
-          placeholder="Escribe un mensaje…"
+          placeholder={loading ? 'Cargando conversación…' : 'Escribe un mensaje…'}
+          disabled={loading}
         />
-        <button className="btn-chat btn-primary" type="submit">
+        <button className="btn-chat btn-primary" type="submit" disabled={loading}>
           Enviar
         </button>
       </form>

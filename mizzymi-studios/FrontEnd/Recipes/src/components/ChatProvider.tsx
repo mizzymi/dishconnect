@@ -5,38 +5,69 @@ import api from '../api/axios';
 
 type TypingPayload = { convId: string; userId: string; typing: boolean };
 
-const ChatCtx = createContext(null as any);
+type ChatContext = {
+  isConnected: boolean;
+  joinConversation: (convId: string) => void;
+  leaveConversation: (convId: string) => void;
+  sendMessage: (convId: string, text: string) => Promise<void>;
+  setHistory: (convId: string, msgs: ChatMessage[]) => void;
+  messagesByConv: Record<string, ChatMessage[]>;
+  typingByConv: Record<string, string[]>;
+  // opcional: emisor seguro genérico
+  emitSafe: (event: string, payload?: any) => void;
+};
+
+const ChatCtx = createContext<ChatContext>(null as any);
 export const useChat = () => useContext(ChatCtx);
 
 export const ChatProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [socket, setSocket] = useState<Socket | null>(null);
+  const socketRef = useRef<Socket | null>(null);
+  const [isConnected, setIsConnected] = useState(false);
   const [messagesByConv, setMessagesByConv] = useState<Record<string, ChatMessage[]>>({});
   const [typingByConv, setTypingByConv] = useState<Record<string, string[]>>({});
   const joined = useRef<Set<string>>(new Set());
 
+  // emite de forma segura (espera a connect si hace falta)
+  const emitSafe = (event: string, payload?: any) => {
+    const s = socketRef.current;
+    if (!s) return;
+    const run = () => s.emit(event, payload);
+    if (s.connected) run();
+    else s.once('connect', run);
+  };
+
   useEffect(() => {
     const token = localStorage.getItem('token') || '';
+    // Usa 'Bearer ' para que el server no se líe
     const s = io('https://backendrecipes.reimii.com', {
       path: '/socket.io',
-      transports: ['websocket'],
-      withCredentials: true,
-      auth: { token },          // <-- crudo
-      query: { token },         // por si tu server lo mira aquí
+      transports: ['websocket', 'polling'], // permite fallback si el proxy aún no da upgrade
+      auth: { token: `Bearer ${token}` },
       reconnection: true,
       reconnectionAttempts: Infinity,
       reconnectionDelay: 500,
       reconnectionDelayMax: 5000,
       timeout: 20000,
     });
-    setSocket(s);
-    (window as any).__sock = s;
+
+    socketRef.current = s;
+    (window as any).__sock = s; // útil para debug
 
     s.on('connect', () => {
-      console.log('[socket] CONNECTED id=', s.id);
-      joined.current.forEach(id => s.emit('conversation:join', id));
+      setIsConnected(true);
+      // re-entrar a todas las salas de conversación
+      joined.current.forEach(id => s.emit('presence:enter', id));
     });
-    s.on('connect_error', (err) => console.error('[socket] CONNECT_ERROR', err?.message, err));
-    s.on('disconnect', (reason) => console.warn('[socket] DISCONNECT', reason));
+
+    s.on('connect_error', (err) => {
+      setIsConnected(false);
+      console.error('[socket] CONNECT_ERROR', err?.message, err);
+    });
+
+    s.on('disconnect', (reason) => {
+      setIsConnected(false);
+      console.warn('[socket] DISCONNECT', reason);
+    });
 
     s.on('message:new', (msg: any) => {
       const key = String(typeof msg.conv === 'object' ? msg.conv?._id : msg.conv);
@@ -56,36 +87,79 @@ export const ChatProvider: React.FC<{ children: React.ReactNode }> = ({ children
       });
     });
 
-    return () => { s.removeAllListeners(); s.close(); };
+    return () => {
+      s.removeAllListeners();
+      s.close();
+      socketRef.current = null;
+      setIsConnected(false);
+    };
   }, []);
 
-  const value = useMemo(() => ({
-    socket,
+  const joinConversation = (convId: string) => {
+    if (!convId) return;
+    joined.current.add(convId);
+    emitSafe('presence:enter', convId);
+  };
+
+  const leaveConversation = (convId: string) => {
+    if (!convId) return;
+    joined.current.delete(convId);
+    const s = socketRef.current;
+    if (s?.connected) s.emit('presence:leave', convId); // no hace falta esperar a connect para salir
+  };
+
+  const sendMessage = async (convId: string, text: string) => {
+    if (!text?.trim()) return;
+    const s = socketRef.current;
+    if (s?.connected) {
+      s.emit('message:send', { convId, text });
+      return;
+    }
+    // Fallback REST
+    try {
+      const { data } = await api.post(`/chats/${convId}/messages`, { text });
+      setMessagesByConv(prev => ({ ...prev, [convId]: [...(prev[convId] || []), data] }));
+    } catch (err) {
+      console.error('[sendMessage REST] error', err);
+    }
+  };
+
+  // Buena práctica: presencia también en cambios de visibilidad
+  useEffect(() => {
+    const onVis = () => {
+      if (document.visibilityState === 'hidden') {
+        joined.current.forEach(id => {
+          const s = socketRef.current;
+          if (s?.connected) s.emit('presence:leave', id);
+        });
+      } else {
+        joined.current.forEach(id => emitSafe('presence:enter', id));
+      }
+    };
+    const onBeforeUnload = () => {
+      const s = socketRef.current;
+      if (!s?.connected) return;
+      joined.current.forEach(id => s.emit('presence:leave', id));
+    };
+    document.addEventListener('visibilitychange', onVis);
+    window.addEventListener('beforeunload', onBeforeUnload);
+    return () => {
+      document.removeEventListener('visibilitychange', onVis);
+      window.removeEventListener('beforeunload', onBeforeUnload);
+    };
+  }, []);
+
+  const value: ChatContext = useMemo(() => ({
+    isConnected,
     messagesByConv,
     typingByConv,
-    joinConversation: (convId: string) => {
-      joined.current.add(convId);
-      if (socket?.connected) socket.emit('conversation:join', convId);
-      else console.log('[socket] join queued', convId);
-    },
-    sendMessage: async (convId: string, text: string) => {
-      if (!text?.trim()) return;
-      // Si el socket está OK, persistimos por socket (el server guarda y re-emite)
-      if (socket?.connected) {
-        socket.emit('message:send', { convId, text });
-        return;
-      }
-      // Fallback REST si no hay socket
-      try {
-        const { data } = await api.post(`/chats/${convId}/messages`, { text });
-        setMessagesByConv(prev => ({ ...prev, [convId]: [...(prev[convId] || []), data] }));
-      } catch (err) {
-        console.error('[sendMessage REST] error', err);
-      }
-    },
+    joinConversation,
+    leaveConversation,
+    sendMessage,
     setHistory: (convId: string, msgs: ChatMessage[]) =>
       setMessagesByConv(prev => ({ ...prev, [convId]: msgs })),
-  }), [socket, messagesByConv, typingByConv]);
+    emitSafe,
+  }), [isConnected, messagesByConv, typingByConv]);
 
   return <ChatCtx.Provider value={value}>{children}</ChatCtx.Provider>;
 };

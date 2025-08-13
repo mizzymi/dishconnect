@@ -45,7 +45,7 @@ body {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
 }
-.bg{
+.bg {
   background-color: #f9f9f9;
 }
 @media (max-width: 599px) {
@@ -66,9 +66,6 @@ body {
     display: grid;
     grid-template-columns: repeat(2, 1fr);
   }
-  .text-body {
-    display: none;
-  }
 }
 .icon {
   width: 1.3rem !important;
@@ -81,7 +78,7 @@ body {
   justify-content: space-between;
   width: 100%;
 }
-.flexlaterl2{
+.flexlaterl2 {
   display: flex;
 }
 .gridrecipes {
@@ -92,7 +89,7 @@ body {
   align-items: center;
 }
 
-.gridrecipes .stars__summary{
+.gridrecipes .stars__summary {
   position: absolute;
   top: 0.2rem;
   right: 0.5rem;
@@ -110,7 +107,7 @@ body {
   grid-template-columns: 2rem 1fr;
 }
 
-.grid2 p{
+.grid2 p {
   text-align: right;
 }
 
@@ -310,23 +307,26 @@ body {
 .flex {
   display: flex;
   flex-direction: column;
-  height: 100%;
   gap: 0.5rem;
 }
 /* contenedor principal del chat */
 .chat {
   display: flex;
   flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  height: calc(100vh - 40px - 56px - 50px - 40px) !important;
+  margin: auto;
   background: var(--chat-bg);
   border-radius: 12px;
   box-shadow: 0 6px 24px rgba(0, 0, 0, 0.06);
-  overflow: hidden;
-  height: 85vh;
+  overflow: auto;
 }
 
 /* listado de mensajes */
 .chat-messages {
-  flex: 1;
+  height: 100%;
+  width: 100%;
   overflow-y: auto;
   padding: 12px 14px 16px;
   display: flex;
@@ -345,8 +345,8 @@ body {
   border-top: 1px solid var(--chat-border);
   position: sticky;
   bottom: 0;
+  width: 100%;
   z-index: 1;
-  padding-bottom: calc(10px + env(safe-area-inset-bottom, 0));
 }
 
 /* si ya tienes .input global, esto solo mejora dentro del chat */
@@ -415,6 +415,7 @@ body {
   left: 0;
   background-color: var(--primary-color);
   width: 100vw;
+  z-index: 50;
 }
 /* =======================
    ChatList (recientes + amigos)
@@ -426,7 +427,10 @@ body {
   border: 1px solid var(--chat-border);
   border-radius: 12px;
   box-shadow: 0 6px 24px rgba(0, 0, 0, 0.06);
-  overflow: hidden;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
 }
 
 .chat-list > h2 {
@@ -938,7 +942,7 @@ body {
   border-radius: 0.7rem;
   padding: 0.6rem;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-  z-index: 50;
+  z-index: 999;
 }
 .notif__header {
   display: flex;

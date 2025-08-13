@@ -92,7 +92,7 @@ export default function UserPanel() {
 
   const removeFriend = async (userId: string, friendName?: string) => {
     const ok = await toast.confirm(
-      `¿Seguro que quieres eliminar a ${friendName || 'este amigo'}?`,
+      `¿Seguro que quieres eliminar a ${friendName || 'este amigo'} de tu lista de amigos?`,
       { okText: 'Sí, eliminar', cancelText: 'Cancelar' }
     );
     if (!ok) {
@@ -235,7 +235,7 @@ export default function UserPanel() {
                   Chatear
                 </button>
                 <div className="flex">
-                  <button className="btn btn-secondary" onClick={() => removeFriend(f._id)}>Eliminar</button>
+                  <button className="btn btn-secondary" onClick={() => removeFriend(f._id, f.username)}>Eliminar</button>
                   <button className="btn btn-primary" onClick={() => navigate(`/u/${f._id}`)}>Ver perfil</button>
                 </div>
               </div>

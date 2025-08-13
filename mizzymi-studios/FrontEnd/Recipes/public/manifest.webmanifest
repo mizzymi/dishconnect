@@ -1,23 +1,41 @@
 {
   "name": "DishConnect | Cocina fácil y saludable",
   "short_name": "DishConnect",
-  "description": "Recetas fáciles, saludables y deliciosas para todos los días.",
-  "start_url": "/",
+  "id": "/",
+  "start_url": "/?source=pwa",
+  "scope": "/",
   "display": "standalone",
+  "display_override": ["standalone", "browser"],
   "background_color": "#F8EFE4",
   "theme_color": "#ff7f00",
   "orientation": "portrait",
+  "description": "Recetas fáciles, saludables y deliciosas para todos los días.",
   "icons": [
     {
-      "src": "/icons/icono.png",
+      "src": "/icono.png",
       "sizes": "192x192",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any maskable"
     },
     {
-      "src": "/icons/icono.png",
+      "src": "/icono.png",
       "sizes": "512x512",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any maskable"
     }
-  ]
+  ],
+  "shortcuts": [
+    {
+      "name": "Explorar recetas",
+      "short_name": "Explorar",
+      "url": "/"
+    },
+    {
+      "name": "Favoritos",
+      "short_name": "Favoritos",
+      "url": "/favorites"
+    }
+  ],
+  "categories": ["food", "health", "lifestyle", "productivity"],
+  "lang": "es"
 }
-

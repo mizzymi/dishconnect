@@ -234,7 +234,7 @@ export const RecipeForm = () => {
         )}
       />
 
-      <h3>Tags *</h3>
+      <h3>Tags</h3>
       <input
         type="text"
         value={tagInput}

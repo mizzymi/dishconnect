@@ -45,3 +45,6 @@ exports.protect = async (req, res, next) => {
     return res.status(401).json({ message: 'Not authorized, token invalid' });
   }
 };
+
+// ✅ Alias para que rutas que esperen `requireAuth` funcionen
+exports.requireAuth = exports.protect;

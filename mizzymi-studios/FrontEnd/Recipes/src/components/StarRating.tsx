@@ -16,20 +16,35 @@ export default function StarRating({
 }: Props) {
   const [avg, setAvg] = useState<number>(initialAvg);
   const [count, setCount] = useState<number>(initialCount);
+  const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
     if (!recipeId) return;
-    api.get(`/recipes/${recipeId}/ratings`).then(res => {
-      setAvg(res.data.avgRating ?? initialAvg);
-      setCount(res.data.ratingsCount ?? initialCount);
-    }).catch(() => {});
+    api
+      .get(`/recipes/${recipeId}/ratings`)
+      .then(res => {
+        setAvg(res.data.avgRating ?? initialAvg);
+        setCount(res.data.ratingsCount ?? initialCount);
+      })
+      .catch(() => {})
+      .finally(() => setLoaded(true));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [recipeId]);
+
+  // Si ya cargó y no hay valoraciones, muestra el mensaje
+  if (loaded && count === 0) {
+    return (
+      <div className="stars" aria-label={ariaLabel}>
+        <small className="stars__summary">Todavía no han valorado esta receta</small>
+      </div>
+    );
+  }
 
   return (
     <div className="stars" aria-label={ariaLabel}>
       <small className="stars__summary">
-       <span className='star' role="img" aria-hidden={false}>★</span>{avg.toFixed(2)}
+        <span className="star" role="img" aria-hidden="true">★</span>
+        {avg.toFixed(2)}{count > 0 ? ` (${count})` : ''}
       </small>
     </div>
   );

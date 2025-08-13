@@ -5,17 +5,20 @@ const path = require('path');
 const fs = require('fs');
 const dotenv = require('dotenv');
 dotenv.config();
+
 const Recipe = require('../models/Recipe');
 const Tag = require('../models/Tag');
 const User = require('../models/User');
-
-const Comment = require('../models/Comment');            // <- hilos
-const Notification = require('../models/Notification');  // <- notifs
-const { sendMailOrLog } = require('../utils/mailer');    // <- email opcional
+const { sendPushToUser } = require('../lib/sendPush');       // <-- PUSH
+const Comment = require('../models/Comment');                 // <- hilos
+const Notification = require('../models/Notification');       // <- notifs
+const { sendMailOrLog } = require('../utils/mailer');         // <- email opcional
 
 const { protect } = require('../middleware/auth');
 const upload = require('../middleware/upload');
 const jwt = require('jsonwebtoken');
+
+// Permite entrar sin romper si hay/ no hay token
 const protectOptional = async (req, res, next) => {
   try {
     const auth = req.headers.authorization || '';
@@ -31,7 +34,6 @@ const protectOptional = async (req, res, next) => {
     const user = await User.findById(decoded.id).select('-password');
     if (user) req.user = user;
   } catch (err) {
-    // Si el token es inválido/expirado, simplemente seguimos como no autenticado
     console.warn('[protectOptional] token inválido/expirado:', err.message);
   }
   next();
@@ -151,7 +153,6 @@ router.get('/', async (req, res) => {
         ? tags
         : String(tags).split(',').map(s => s.trim()).filter(Boolean);
 
-      // separa posibles IDs de nombres
       const isId = (v) => /^[0-9a-fA-F]{24}$/.test(v);
       const idCandidates = raw.filter(isId);
       const nameCandidates = raw.filter(t => !isId(t));
@@ -165,12 +166,11 @@ router.get('/', async (req, res) => {
         tagIds.push(...tagDocs.map(t => String(t._id)));
       }
 
-      // si no hay coincidencias, devolvemos vacío rápido
       if (tagIds.length === 0) {
         return res.json({ items: [], total: 0, page: _page, limit: _limit });
       }
 
-      filter.tags = { $in: tagIds }; // OR entre tags. (Para AND ver nota abajo)
+      filter.tags = { $in: tagIds };
     }
     // ---------------------------------------------------------
 
@@ -183,8 +183,8 @@ router.get('/', async (req, res) => {
         .sort(sortSpec)
         .skip(skip)
         .limit(_limit)
-        .populate('tags', 'name')       // <- ya te devuelve name en la respuesta
-        .populate('author', 'username') // opcional
+        .populate('tags', 'name')
+        .populate('author', 'username')
         .lean(),
       require('../models/Recipe').countDocuments(filter),
     ]);
@@ -220,7 +220,6 @@ router.get('/:id', protectOptional, async (req, res) => {
       recipe.mineRating = null;
     }
 
-    // Calcular avgRating y ratingsCount (si no quieres depender del valor guardado)
     recipe.ratingsCount = recipe.ratings?.length || 0;
     recipe.avgRating = recipe.ratingsCount
       ? recipe.ratings.reduce((sum, r) => sum + r.value, 0) / recipe.ratingsCount
@@ -276,7 +275,6 @@ router.put('/:id', protect, upload.single('image'), async (req, res) => {
 
     // Imagen
     if (req.file) {
-      // borrar anterior si existía
       if (recipe.imageUrl) {
         const prevPath = path.join(process.cwd(), recipe.imageUrl.replace(/^\//, ''));
         unlinkIfExists(prevPath);
@@ -326,10 +324,27 @@ router.post('/:id/favorite', protect, async (req, res) => {
 
     const index = user.favorites.findIndex(f => f.toString() === recipeId);
     if (index === -1) {
+      // Añadir favorito
       user.favorites.push(recipeId);
       await user.save();
+
+      // PUSH: “me gusta” al autor si no soy yo
+      try {
+        const recipe = await Recipe.findById(recipeId).populate('author', 'username');
+        if (recipe?.author && String(recipe.author._id) !== String(req.user._id)) {
+          await sendPushToUser(recipe.author._id, {
+            type: 'recipe:favorite',
+            title: '¡Nuevo “me gusta”!',
+            body: `${(req.user && req.user.username) ? req.user.username : 'Alguien'} marcó como favorito: “${recipe.title}”`,
+            tag: `recipe-${recipe._id}`,
+            data: { url: `/recipes/${recipe._id}` }
+          });
+        }
+      } catch (e) { console.warn('[push favorite]', e?.message || e); }
+
       return res.json({ message: 'Recipe added to favorites' });
     } else {
+      // Quitar favorito (sin push)
       user.favorites.splice(index, 1);
       await user.save();
       return res.json({ message: 'Recipe removed from favorites' });
@@ -364,37 +379,45 @@ router.post('/:id/rate', protect, async (req, res) => {
         existing.createdAt = new Date();
         shouldNotify = true;
       } else {
-        unchanged = true; // misma nota que ya tenía
+        unchanged = true; // misma nota
       }
     } else {
       recipe.ratings.push({ user: req.user._id, value: newValue });
-      shouldNotify = true; // primera vez sí notifica
+      shouldNotify = true; // primera vez
     }
 
     await recipe.save();
     const avg = await recalcAvgRating(recipe._id);
 
-    if (shouldNotify && recipe.author && recipe.author._id.toString() !== req.user._id.toString()) {
+    if (shouldNotify && recipe.author && String(recipe.author._id) !== String(req.user._id)) {
       setImmediate(async () => {
         try {
-          const message = `Tu receta "${recipe.title}" ha recibido una valoración de ${newValue}★.`;
+          const message = `Tu receta “${recipe.title}” ha recibido ${newValue}★.`;
           await Notification.create({ user: recipe.author._id, type: 'rating', recipe: recipe._id, message });
+
           if (recipe.author.email) {
             await sendMailOrLog({ to: recipe.author.email, subject: 'Nueva valoración de tu receta', text: message });
           }
-        } catch (e) { console.error('[notify rating] ', e); }
+          // PUSH
+          await sendPushToUser(recipe.author._id, {
+            type: 'recipe:rating',
+            title: 'Nueva valoración',
+            body: `${(req.user && req.user.username) ? req.user.username : 'Alguien'} te dio ${newValue}★ en “${recipe.title}”`,
+            tag: `recipe-${recipe._id}`,
+            data: { url: `/recipes/${recipe._id}` }
+          });
+        } catch (e) { console.error('[notify rating/push]', e); }
       });
     }
 
-    // mineRating es la nota del usuario actual tras la operación
     const mineRating = newValue;
 
     res.json({
       avgRating: avg,
       ratingsCount: recipe.ratings.length,
       mineRating,
-      unchanged,     // true si intentó poner la misma nota que ya tenía
-      shouldNotify,  // informativo
+      unchanged,
+      shouldNotify,
     });
   } catch (e) {
     console.error(e);
@@ -440,10 +463,10 @@ router.get('/:id/comments', async (req, res) => {
   try {
     const limit = Math.min(200, Math.max(1, Number(req.query.limit) || 100));
     const items = await Comment.find({ recipe: req.params.id })
-      .select('_id user text parent createdAt')      // proyección
+      .select('_id user text parent createdAt')
       .sort({ createdAt: -1 })
       .limit(limit)
-      .populate('user', 'username')                  // ligero
+      .populate('user', 'username')
       .lean();
 
     const byId = new Map();
@@ -479,17 +502,26 @@ router.post('/:id/comments', protect, async (req, res) => {
     });
 
     const created = await Comment.findById(doc._id).populate('user', 'username');
-    res.status(201).json(created); // respondemos ya
+    res.status(201).json(created);
 
     // notif en background
     setImmediate(async () => {
       try {
-        if (recipe.author && recipe.author._id.toString() !== req.user._id.toString()) {
+        if (recipe.author && String(recipe.author._id) !== String(req.user._id)) {
           const message = `Tu receta "${recipe.title}" ha recibido un comentario.`;
           await Notification.create({ user: recipe.author._id, type: 'comment', recipe: recipe._id, message });
+
           if (recipe.author.email) {
             await sendMailOrLog({ to: recipe.author.email, subject: 'Nuevo comentario en tu receta', text: message });
           }
+          // PUSH
+          await sendPushToUser(recipe.author._id, {
+            type: 'recipe:comment',
+            title: 'Nuevo comentario',
+            body: `${(req.user && req.user.username) ? req.user.username : 'Alguien'} comentó en “${recipe.title}”`,
+            tag: `recipe-${recipe._id}`,
+            data: { url: `/recipes/${recipe._id}` }
+          });
         }
       } catch (err) { console.error('[notify comment root] ', err); }
     });
@@ -520,27 +552,44 @@ router.post('/:id/comments/:parentId/replies', protect, async (req, res) => {
     });
 
     const created = await Comment.findById(doc._id).populate('user', 'username');
-    res.status(201).json(created); // respuesta inmediata
+    res.status(201).json(created);
 
     // notif en background
     setImmediate(async () => {
       try {
         // autor de la receta
-        if (recipe.author && recipe.author._id.toString() !== req.user._id.toString()) {
+        if (recipe.author && String(recipe.author._id) !== String(req.user._id)) {
           const message = `Tu receta "${recipe.title}" ha recibido una respuesta.`;
           await Notification.create({ user: recipe.author._id, type: 'comment', recipe: recipe._id, message });
+
           if (recipe.author.email) {
             await sendMailOrLog({ to: recipe.author.email, subject: 'Nueva respuesta en tu receta', text: message });
           }
+          await sendPushToUser(recipe.author._id, {
+            type: 'recipe:reply',
+            title: 'Nueva respuesta',
+            body: `${(req.user && req.user.username) ? req.user.username : 'Alguien'} respondió en “${recipe.title}”`,
+            tag: `recipe-${recipe._id}`,
+            data: { url: `/recipes/${recipe._id}` }
+          });
         }
-        // autor del comentario padre
-        if (parent.user && parent.user._id.toString() !== req.user._id.toString()
-          && parent.user._id.toString() !== (recipe.author?._id.toString() || '')) {
+        // autor del comentario padre (si no es el mismo de arriba ni yo)
+        if (parent.user
+          && String(parent.user._id) !== String(req.user._id)
+          && String(parent.user._id) !== String(recipe.author?._id || '')) {
           const message = `Tu comentario en "${recipe.title}" ha recibido una respuesta.`;
           await Notification.create({ user: parent.user._id, type: 'comment', recipe: recipe._id, message });
+
           if (parent.user.email) {
             await sendMailOrLog({ to: parent.user.email, subject: 'Respuesta a tu comentario', text: message });
           }
+          await sendPushToUser(parent.user._id, {
+            type: 'comment:reply',
+            title: 'Respuesta a tu comentario',
+            body: `${(req.user && req.user.username) ? req.user.username : 'Alguien'} respondió tu comentario en “${recipe.title}”`,
+            tag: `recipe-${recipe._id}`,
+            data: { url: `/recipes/${recipe._id}` }
+          });
         }
       } catch (err) { console.error('[notify reply] ', err); }
     });
