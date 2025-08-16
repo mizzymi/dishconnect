@@ -139,8 +139,8 @@ const LikeBar: React.FC<Props> = ({
   const isDisabled = pending || disabled;
 
   return (
-    <div className="flexlaterl" aria-label="acciones de me gusta">
-      <div className="like-wrapper">
+    <div className="flexlaterl2" aria-label="acciones de me gusta">
+      <div className="like-wrapper p-1">
         <button
           type="button"
           className={`btn-like${liked ? ' active' : ''}`}
@@ -155,7 +155,7 @@ const LikeBar: React.FC<Props> = ({
         <div className="like-count">{likeCount}</div>
       </div>
 
-      <div className="like-wrapper">
+      <div className="like-wrapper p-1">
         <button
           type="button"
           className={`btn-like${disliked ? ' active-neg' : ''}`}

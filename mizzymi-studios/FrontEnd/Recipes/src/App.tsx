@@ -10,8 +10,11 @@ import EditRecipe from './pages/EditRecipe';
 import UserProfile from './pages/UserProfile';
 import ChatRoom from './pages/ChatRoom';
 import ChatList from './pages/ChatList';
+import { initPush } from './push/initPush';
+import { useEffect } from 'react';
 
 const App = () => {
+  useEffect(() => { initPush(); }, []);
   return (
     <Routes>
       <Route path="/" element={<RecipeList />} />

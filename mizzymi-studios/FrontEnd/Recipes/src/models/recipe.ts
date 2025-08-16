@@ -22,6 +22,7 @@ export interface User extends UserLite {
 
 // ===== RECIPES =====
 export interface Recipe {
+  allergens: any;
   _id: string;
   title: string;
   description: string;

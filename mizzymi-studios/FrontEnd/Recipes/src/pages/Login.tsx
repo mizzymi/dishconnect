@@ -15,12 +15,11 @@ export const Login = () => {
 
   const onSubmit = async (data: LoginForm) => {
   try {
-    const res = await dispatch(login(data)).unwrap();
-    // Obtén el token del payload o del localStorage (fallback)
-    const token = res?.token || localStorage.getItem('token');
-    if (token) {
-      // Fire-and-forget sin setTimeout para mantener la gesture
-      void enablePush(token).catch(() => {});
+    await dispatch(login(data)).unwrap(); 
+
+    try {
+      await enablePush;
+    } catch {
     }
 
     toast.showToast('¡Bienvenido!', 'success');

@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, type Key } from 'react';
 import { useParams } from 'react-router-dom';
 import { useAppDispatch, useAppSelector } from '../hooks/useRedux';
 import { fetchRecipe, fetchRelatedRecipes } from '../features/recipes/recipeSlice';
@@ -7,6 +7,7 @@ import Comments from '../components/Comments';
 import SaveButton from '../components/SaveButton';
 import LikeBar from '../components/LikeBar';
 import StarRatingEditor from '../components/StarRatingEditor';
+import { ALLERGENS } from '../constants/allergens';
 
 export const RecipeDetail = () => {
   const { id } = useParams();
@@ -29,7 +30,19 @@ export const RecipeDetail = () => {
 
   if (loading) return <div className="loader" />;
   if (error || !current) return <p className="text-error">Error al cargar la receta.</p>;
-
+  function toCamelCaseFileName(text: string) {
+    return text
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-zA-Z0-9 ]/g, '')
+      .split(' ')
+      .map((word, idx) =>
+        idx === 0
+          ? word.toLowerCase()
+          : word.charAt(0).toUpperCase() + word.slice(1).toLowerCase()
+      )
+      .join('');
+  }
   return (
     <div className="recipe-detail mainlist">
       <h2 className="text-heading">{current.title}</h2>
@@ -47,7 +60,21 @@ export const RecipeDetail = () => {
           className="recipe-img"
         />
       )}
-
+      <div className="flexlaterl2 btn" style={{ gap: '0.3rem', flexWrap: 'wrap', justifyContent: 'center' }}>
+        {current.allergens?.map((allergenId: Key | null | undefined) => {
+          const allergen = ALLERGENS.find(a => a.id === allergenId);
+          if (!allergen) return null;
+          return (
+            <img
+              key={allergenId}
+              src={`/allergy/${toCamelCaseFileName(allergen.es)}.png`}
+              alt={allergen.es}
+              title={allergen.es}
+              style={{ width: 28, height: 28 }}
+            />
+          );
+        })}
+      </div>
       <div className="tag-container mt-1">
         {current.tags?.map((tag, idx) => (
           <span key={idx} className="tag">

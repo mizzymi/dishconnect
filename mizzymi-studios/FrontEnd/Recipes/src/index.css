@@ -237,7 +237,9 @@ body {
   align-items: center;
   justify-content: center;
 }
-
+.filter .apply{
+  grid-column: 1 / -1;
+}
 @media (max-width: 768px) {
   .filter {
     grid-template-columns: 1fr;
@@ -309,6 +311,17 @@ body {
   flex-direction: column;
   gap: 0.5rem;
 }
+
+.grid3{
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.topborder{
+  border-top: var(--primary-color) 0.1rem solid;
+  padding: 1rem 0 0;
+}
+
 /* contenedor principal del chat */
 .chat {
   display: flex;
@@ -1005,7 +1018,16 @@ body {
 }
 .link {
   cursor: pointer;
+  text-decoration: none;
+  color: var(--text-color);
 }
+
+.flexlaterl3{
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
 .btn-friend {
   border: none;
   padding: 0.5rem;
@@ -1049,6 +1071,35 @@ body {
   color: #555;
   margin-top: 4px;
 }
+
+.allergen-grid {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+}
+
+@media (max-width: 800px) {
+  .allergen-grid {
+    grid-template-columns: repeat(5, 1fr);
+  }
+}
+
+@media (max-width: 470px) {
+  .allergen-grid {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+@media (max-width: 400px) {
+  .allergen-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+.textcenter{
+  text-align: center;
+  width: 100%;
+}
+
 .toast {
   background: #fff;
   border: 1px solid #ddd;

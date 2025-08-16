@@ -1,21 +1,8 @@
-// server.js
+// server.js (CommonJS)
 process.env.NODE_ENV ||= 'production';
-try { require('dotenv').config({ path: '.env', override: false }); } catch (_) { }
-const User = require('./models/User');
-const userNameCache = new Map(); // id -> { name, ts }
-const USERNAME_TTL_MS = 10 * 60 * 1000;
+try { require('dotenv').config({ path: '.env', override: false }); } catch (_) {}
 
-async function getUsername(userId) {
-  const key = String(userId);
-  const cached = userNameCache.get(key);
-  if (cached && (Date.now() - cached.ts) < USERNAME_TTL_MS) return cached.name;
-  const u = await User.findById(key).select('username').lean();
-  const name = u?.username || 'Usuario';
-  userNameCache.set(key, { name, ts: Date.now() });
-  return name;
-}
 const http = require('http');
-const { Server } = require('socket.io');
 const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
@@ -23,55 +10,44 @@ const compression = require('compression');
 const mongoose = require('mongoose');
 const rateLimit = require('express-rate-limit');
 const jwt = require('jsonwebtoken');
+const { Server } = require('socket.io');
 
-// Modelos y libs de chat/push
+// Modelos
+const User = require('./models/User');
 const ChatConversation = require('./models/ChatConversation');
 const ChatMessage = require('./models/ChatMessage');
+
+// Push (CJS estático)
 const { sendPushToUser } = require('./lib/sendPush');
 
 const app = express();
 
-/* =========================
- *  Seguridad / Compresión
- * ========================= */
+// ---------- Express ----------
 app.set('trust proxy', 1);
 app.use(helmet({ crossOriginResourcePolicy: false }));
 app.use(compression());
 
-/* =========================
- *  CORS (con preflight)
- * ========================= */
+// CORS
 const ALLOWED_ORIGINS = new Set([
-  'https://recipes.reimii.com',
+  'https://backendrecipes.reimii.com',
   'http://localhost:5173',
-  'https://backendrecipes.reimii.com', // opcional si haces peticiones internas desde este host
+  'https://recipes.reimii.com'
 ]);
 
-const corsOptions = {
+app.use(cors({
   origin(origin, cb) {
-    // Permite health checks/cURL sin header Origin
-    if (!origin) return cb(null, true);
+    if (!origin) return cb(null, true);              // permite cURL/health-checks sin Origin
     if (ALLOWED_ORIGINS.has(origin)) return cb(null, true);
     return cb(new Error('Not allowed by CORS: ' + origin));
   },
   credentials: true,
-  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Authorization', 'Content-Type'],
-  optionsSuccessStatus: 204,
-};
+}));
 
-app.use(cors(corsOptions));
-
-
-/* =========================
- *  Body parsers
- * ========================= */
+// Parsers
 app.use(express.json({ limit: '1mb' }));
 app.use(express.urlencoded({ extended: true }));
 
-/* =========================
- *  Rate limit (no OPTIONS)
- * ========================= */
+// Rate limit (no limita OPTIONS)
 const apiLimiter = rateLimit({
   windowMs: 60 * 1000,
   max: 300,
@@ -79,18 +55,16 @@ const apiLimiter = rateLimit({
 });
 app.use('/api', apiLimiter);
 
-/* =========================
- *  Archivos estáticos
- * ========================= */
+// estáticos
 app.use('/uploads', express.static('uploads', {
   etag: true, lastModified: true, maxAge: '7d', immutable: true,
 }));
 
-/* =========================
- *  MongoDB
- * ========================= */
-const { MONGO_URI } = process.env;
+// ---------- Mongo ----------
+const { MONGO_URI, JWT_SECRET } = process.env;
 if (!MONGO_URI) { console.error('❌ MONGO_URI no definido'); process.exit(1); }
+if (!JWT_SECRET) { console.error('❌ JWT_SECRET no definido'); process.exit(1); }
+
 mongoose.connect(MONGO_URI, {
   maxPoolSize: 20,
   minPoolSize: 2,
@@ -101,9 +75,7 @@ mongoose.connect(MONGO_URI, {
 }).then(() => console.log('✅ MongoDB connected'))
   .catch(err => { console.error('❌ Mongo error', err?.message || err); process.exit(1); });
 
-/* =========================
- *  Rutas REST
- * ========================= */
+// ---------- Rutas REST ----------
 app.get('/api/health', (_req, res) => res.json({ ok: true, ts: Date.now() }));
 app.use('/api/recipes', require('./routes/recipes'));
 app.use('/api/notifications', require('./routes/notifications'));
@@ -112,12 +84,9 @@ app.use('/api/tags', require('./routes/tags'));
 app.use('/api/users', require('./routes/users'));
 app.use('/api/recommendations', require('./routes/recommendations'));
 app.use('/api/chats', require('./routes/chats'));
-app.use('/api/push', require('./routes/push'));
+app.use('/api/push', require('./routes/push')); // claves y suscripción push
 
-
-/* =========================
- *  Socket.IO
- * ========================= */
+// ---------- Socket.IO ----------
 const server = http.createServer(app);
 const io = new Server(server, {
   cors: {
@@ -130,40 +99,57 @@ const io = new Server(server, {
   path: '/socket.io'
 });
 
-// Auth por JWT en handshake
+// JWT del socket (misma secret que REST)
 io.use((socket, next) => {
   try {
-    let token = socket.handshake.auth?.token || '';
-    if (token.startsWith('Bearer ')) token = token.slice(7);
-    const payload = jwt.verify(token, process.env.JWT_SECRET);
-    const uid = payload.id || payload._id || payload.userId || payload.sub;
-    socket.user = { _id: uid, username: payload.username || (payload.user && payload.user.username) };
-    return next();
-  } catch { return next(new Error('Auth error')); }
+    let token = socket.handshake.auth?.token || socket.handshake.query?.token;
+    if (!token) return next(new Error('No token'));
+    if (typeof token === 'string' && token.startsWith('Bearer ')) token = token.slice(7);
+    const payload = jwt.verify(token, JWT_SECRET);
+    socket.user = { _id: String(payload.id || payload._id || payload.userId || payload.sub || '') };
+    if (!socket.user._id) return next(new Error('Invalid token payload'));
+    next();
+  } catch (e) {
+    next(new Error('Auth error'));
+  }
 });
 
-/* =========================
- *  Presencia por usuario
- * ========================= */
-// presencia: userId -> Set(convIds)
-const presence = new Map();
+// presencia simple
+const presence = new Map(); // userId -> Set(convIds)
+const toStr = (v) => String(v || '');
 
-io.on('connection', async (socket) => {
-  if (!socket.user.username) {
-    socket.user.username = await getUsername(socket.user._id);
-  }
+// ---------- Eventos ----------
+io.on('connection', (socket) => {
   const userIdStr = String(socket.user._id);
-  console.log('🔌 socket connected', socket.id, userIdStr);
 
-  // Sala del usuario para notificaciones generales
+  // cachea username (en socket.data)
+  (async () => {
+    try {
+      const me = await User.findById(userIdStr).select('username').lean();
+      socket.data = socket.data || {};
+      socket.data.username = me?.username || 'Usuario';
+    } catch {
+      socket.data = socket.data || {};
+      socket.data.username = 'Usuario';
+    }
+  })();
+
+  console.log('🔌 socket connected', socket.id, userIdStr);
   socket.join(`user:${userIdStr}`);
 
-  // --- Presencia / salas ---
+  socket.on('conversation:join', (convId) => {
+    if (!convId) return;
+    socket.join(`conv:${convId}`);
+    const set = presence.get(userIdStr) || new Set();
+    set.add(toStr(convId));
+    presence.set(userIdStr, set);
+  });
+
   socket.on('presence:enter', (convId) => {
     if (!convId) return;
     socket.join(`conv:${convId}`);
     const set = presence.get(userIdStr) || new Set();
-    set.add(String(convId));
+    set.add(toStr(convId));
     presence.set(userIdStr, set);
   });
 
@@ -172,31 +158,18 @@ io.on('connection', async (socket) => {
     socket.leave(`conv:${convId}`);
     const set = presence.get(userIdStr);
     if (set) {
-      set.delete(String(convId));
+      set.delete(toStr(convId));
       if (set.size === 0) presence.delete(userIdStr);
     }
   });
 
   socket.on('disconnect', () => {
     presence.delete(userIdStr);
-    console.log('🔌 socket disconnected', socket.id, userIdStr);
   });
 
-  // Compat con tu ChatProvider
-  socket.on('conversation:join', (convId) => {
-    if (!convId) return;
-    socket.join(`conv:${convId}`);
-    const set = presence.get(userIdStr) || new Set();
-    set.add(String(convId));
-    presence.set(userIdStr, set);
-  });
-
-  /* =========================
-   *  Mensajería
-   * ========================= */
+  // ---- Mensajería ----
   socket.on('message:send', async ({ convId, text }) => {
-    const senderId = userIdStr;
-
+    const senderId = String(socket.user._id);
     if (!convId || !text || !String(text).trim()) {
       return socket.emit('error:message', { convId, message: 'Mensaje vacío o convId inválido' });
     }
@@ -206,7 +179,7 @@ io.on('connection', async (socket) => {
       if (!conv) {
         return socket.emit('error:message', { convId, message: 'Conversación no encontrada' });
       }
-      const isMember = conv.members.some(m => String(m) === senderId);
+      const isMember = conv.members.some(m => toStr(m) === senderId);
       if (!isMember) {
         return socket.emit('error:message', { convId, message: 'No perteneces a esta conversación' });
       }
@@ -222,74 +195,71 @@ io.on('connection', async (socket) => {
       conv.lastMessage = { text: msg.text, at: msg.createdAt, from: senderId };
       await conv.save();
 
-      // 3) Emitir a sala de la conversación
-      const payload = {
-        _id: String(msg._id),
-        conv: String(conv._id),
+      // 3) Emitir a la sala
+      const payloadMsg = {
+        _id: toStr(msg._id),
+        conv: toStr(conv._id),
         from: senderId,
         text: msg.text,
         createdAt: msg.createdAt
       };
-      io.to(`conv:${convId}`).emit('message:new', payload);
+      io.to(`conv:${convId}`).emit('message:new', payloadMsg);
 
-      // 4) Actualizar lista de conversaciones de cada miembro
+      // 4) Actualizar lista de conversaciones
       for (const m of conv.members) {
-        io.to(`user:${String(m)}`).emit('conversation:updated', {
-          convId: String(conv._id),
+        io.to(`user:${toStr(m)}`).emit('conversation:updated', {
+          convId: toStr(conv._id),
           lastMessage: { text: msg.text, at: msg.createdAt, from: senderId }
         });
       }
 
-      // 5) Push a quienes no están viendo la sala
-      const convRoom = io.sockets.adapter.rooms.get(`conv:${convId}`);
-      const viewerSocketIds = convRoom ? [...convRoom] : [];
-      const viewingUserIds = new Set(
-        viewerSocketIds
-          .map(sid => io.sockets.sockets.get(sid)?.user?._id)
-          .filter(Boolean)
-          .map(x => String(x))
-      );
-
+      // 5) PUSH a otros miembros (URL e icono absolutos)
       const others = conv.members.map(x => String(x)).filter(x => x !== senderId);
-      for (const otherId of others) {
-        const otherIsViewing = viewingUserIds.has(otherId);
-        if (!otherIsViewing) {
-          const senderName = socket.user.username || await getUsername(senderId) || 'Contacto';
+
+      // nombre del emisor (cacheado; fallback BD)
+      let senderName = socket.data?.username;
+      if (!senderName) {
+        try {
+          const me = await User.findById(senderId).select('username').lean();
+          senderName = me?.username || 'Usuario';
+          socket.data = socket.data || {};
+          socket.data.username = senderName;
+        } catch { senderName = 'Usuario'; }
+      }
+
+      if (others.length) {
+        for (const otherId of others) {
           await sendPushToUser(otherId, {
             title: `Nuevo mensaje de ${senderName}`,
             body: msg.text.length > 120 ? msg.text.slice(0, 117) + '…' : msg.text,
-            url: `/chat/${convId}`,
-            icon: '/icono.png',
+            url: `https://recipes.reimii.com/chat/${convId}`, // ABSOLUTA
+            icon: 'https://recipes.reimii.com/icono.png',     // ABSOLUTA
             tag: `chat:${convId}`
           });
         }
       }
     } catch (err) {
       console.error('message:send error', err);
-      socket.emit('error:message', { convId, message: 'No se pudo enviar el mensaje' });
+      return socket.emit('error:message', { convId, message: 'No se pudo enviar el mensaje' });
     }
   });
 
-  // Marcar leídos → limpiar badges en otras pestañas del mismo user
+  // marcar leídos → refresca badges en otras pestañas
   socket.on('conversation:read', ({ convId }) => {
     if (!convId) return;
-    io.to(`user:${userIdStr}`).emit('conversation:read', { convId: String(convId) });
+    io.to(`user:${userIdStr}`).emit('conversation:read', { convId: toStr(convId) });
   });
 });
 
-// Exponer io para rutas REST (likes, comentarios, etc.)
+// expón io si lo necesitas desde rutas REST
 app.set('io', io);
 
-/* =========================
- *  Handler de errores
- * ========================= */
+// ---------- errores ----------
 app.use((err, _req, res, _next) => {
   console.error('Unhandled error:', err);
   res.status(err.status || 500).json({ message: err.message || 'Server error' });
 });
 
-/* =========================
- *  Arranque
- * ========================= */
+// ---------- arranque ----------
 const PORT = Number(process.env.PORT || 3000);
 server.listen(PORT, () => console.log(`🚀 Server + Socket.IO on port ${PORT}`));

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import api from '../api/axios';
-import { useNavigate, NavLink } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { useToast } from '../components/ToastProvider';
 import { useDispatch } from 'react-redux';
 import { logout } from '../features/auth/authSlice';
@@ -122,6 +122,11 @@ export default function UserPanel() {
     toast.showToast('Sesión cerrada', 'info');
   };
 
+  const goProfile = () => {
+  if (!profile) return;
+  navigate(`/u/${profile._id}`);
+};
+
   if (loading) {
     // Loader mientras carga
     return (
@@ -139,6 +144,12 @@ export default function UserPanel() {
         <button className={`btn-small ${tab === 'mine' ? 'btn-primary' : 'btn-secondary'}`} onClick={() => setTab('mine')}>Mis recetas</button>
         <button className={`btn-small ${tab === 'saved' ? 'btn-primary' : 'btn-secondary'}`} onClick={() => setTab('saved')}>Guardadas</button>
         <button className={`btn-small ${tab === 'friends' ? 'btn-primary' : 'btn-secondary'}`} onClick={() => setTab('friends')}>Amigos</button>
+        <button
+          className="btn-small btn-secondary"
+          onClick={goProfile }
+        >
+          Ver perfil público
+        </button>
         <button
           className="btn-small btn-secondary"
           onClick={handleLogout}

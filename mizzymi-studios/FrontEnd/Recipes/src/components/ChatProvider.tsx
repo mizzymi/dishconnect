@@ -13,21 +13,42 @@ type ChatContext = {
   setHistory: (convId: string, msgs: ChatMessage[]) => void;
   messagesByConv: Record<string, ChatMessage[]>;
   typingByConv: Record<string, string[]>;
-  // opcional: emisor seguro genérico
   emitSafe: (event: string, payload?: any) => void;
 };
 
 const ChatCtx = createContext<ChatContext>(null as any);
 export const useChat = () => useContext(ChatCtx);
 
+// ---------- socket singleton ----------
+const SOCKET_URL = import.meta.env.VITE_SOCKET_URL ?? 'https://backendrecipes.reimii.com';
+let socketSingleton: Socket | null = null;
+
+function ensureSocket(token: string): Socket {
+  if (socketSingleton) return socketSingleton;
+  socketSingleton = io(SOCKET_URL, {
+    path: '/socket.io',
+    transports: ['websocket', 'polling'], // allow fallback if upgrade fails
+    auth: { token: `Bearer ${token}` },
+    reconnection: true,
+    reconnectionAttempts: Infinity,
+    reconnectionDelay: 500,
+    reconnectionDelayMax: 5000,
+    timeout: 20000,
+    autoConnect: false,
+    forceNew: false, // reuse same Engine.IO instance
+  });
+  (window as any).__sock = socketSingleton; // handy for debugging in DevTools
+  return socketSingleton;
+}
+
 export const ChatProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const socketRef = useRef<Socket | null>(null);
   const [isConnected, setIsConnected] = useState(false);
   const [messagesByConv, setMessagesByConv] = useState<Record<string, ChatMessage[]>>({});
   const [typingByConv, setTypingByConv] = useState<Record<string, string[]>>({});
   const joined = useRef<Set<string>>(new Set());
+  const socketRef = useRef<Socket | null>(null);
 
-  // emite de forma segura (espera a connect si hace falta)
+  // Safe emitter (queues until connect)
   const emitSafe = (event: string, payload?: any) => {
     const s = socketRef.current;
     if (!s) return;
@@ -38,38 +59,23 @@ export const ChatProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   useEffect(() => {
     const token = localStorage.getItem('token') || '';
-    // Usa 'Bearer ' para que el server no se líe
-    const s = io('https://backendrecipes.reimii.com', {
-      path: '/socket.io',
-      transports: ['websocket', 'polling'], // permite fallback si el proxy aún no da upgrade
-      auth: { token: `Bearer ${token}` },
-      reconnection: true,
-      reconnectionAttempts: Infinity,
-      reconnectionDelay: 500,
-      reconnectionDelayMax: 5000,
-      timeout: 20000,
-    });
-
+    const s = ensureSocket(token);
     socketRef.current = s;
-    (window as any).__sock = s; // útil para debug
 
-    s.on('connect', () => {
+    const onConnect = () => {
       setIsConnected(true);
-      // re-entrar a todas las salas de conversación
+      // re-enter all conversations
       joined.current.forEach(id => s.emit('presence:enter', id));
-    });
-
-    s.on('connect_error', (err) => {
+    };
+    const onConnectError = (err: any) => {
       setIsConnected(false);
-      console.error('[socket] CONNECT_ERROR', err?.message, err);
-    });
-
-    s.on('disconnect', (reason) => {
+      console.error('[socket] CONNECT_ERROR', err?.message ?? err);
+    };
+    const onDisconnect = (reason: string) => {
       setIsConnected(false);
       console.warn('[socket] DISCONNECT', reason);
-    });
-
-    s.on('message:new', (msg: any) => {
+    };
+    const onMessageNew = (msg: any) => {
       const key = String(typeof msg.conv === 'object' ? msg.conv?._id : msg.conv);
       const normalized: ChatMessage = {
         ...msg,
@@ -77,21 +83,31 @@ export const ChatProvider: React.FC<{ children: React.ReactNode }> = ({ children
         from: String(typeof msg.from === 'object' ? msg.from?._id : msg.from),
       };
       setMessagesByConv(prev => ({ ...prev, [key]: [...(prev[key] || []), normalized] }));
-    });
-
-    s.on('typing', ({ convId, userId, typing }: TypingPayload) => {
+    };
+    const onTyping = ({ convId, userId, typing }: TypingPayload) => {
       setTypingByConv(prev => {
         const set = new Set(prev[convId] || []);
         typing ? set.add(userId) : set.delete(userId);
         return { ...prev, [convId]: Array.from(set) };
       });
-    });
+    };
+
+    s.on('connect', onConnect);
+    s.on('connect_error', onConnectError);
+    s.on('disconnect', onDisconnect);
+    s.on('message:new', onMessageNew);
+    s.on('typing', onTyping);
+
+    if (!s.connected) s.connect();
 
     return () => {
-      s.removeAllListeners();
-      s.close();
-      socketRef.current = null;
-      setIsConnected(false);
+      // IMPORTANT: do NOT s.close() here; StrictMode would close mid-handshake.
+      s.off('connect', onConnect);
+      s.off('connect_error', onConnectError);
+      s.off('disconnect', onDisconnect);
+      s.off('message:new', onMessageNew);
+      s.off('typing', onTyping);
+      // keep socket instance alive across remounts
     };
   }, []);
 
@@ -105,7 +121,7 @@ export const ChatProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (!convId) return;
     joined.current.delete(convId);
     const s = socketRef.current;
-    if (s?.connected) s.emit('presence:leave', convId); // no hace falta esperar a connect para salir
+    if (s?.connected) s.emit('presence:leave', convId);
   };
 
   const sendMessage = async (convId: string, text: string) => {
@@ -115,7 +131,7 @@ export const ChatProvider: React.FC<{ children: React.ReactNode }> = ({ children
       s.emit('message:send', { convId, text });
       return;
     }
-    // Fallback REST
+    // Fallback REST if offline
     try {
       const { data } = await api.post(`/chats/${convId}/messages`, { text });
       setMessagesByConv(prev => ({ ...prev, [convId]: [...(prev[convId] || []), data] }));
@@ -124,14 +140,14 @@ export const ChatProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
-  // Buena práctica: presencia también en cambios de visibilidad
+  // Presence on tab visibility / unload
   useEffect(() => {
     const onVis = () => {
       if (document.visibilityState === 'hidden') {
-        joined.current.forEach(id => {
-          const s = socketRef.current;
-          if (s?.connected) s.emit('presence:leave', id);
-        });
+        const s = socketRef.current;
+        if (s?.connected) {
+          joined.current.forEach(id => s.emit('presence:leave', id));
+        }
       } else {
         joined.current.forEach(id => emitSafe('presence:enter', id));
       }
@@ -140,6 +156,8 @@ export const ChatProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const s = socketRef.current;
       if (!s?.connected) return;
       joined.current.forEach(id => s.emit('presence:leave', id));
+      // Here it IS safe to close the socket because the page is actually leaving.
+      s.disconnect();
     };
     document.addEventListener('visibilitychange', onVis);
     window.addEventListener('beforeunload', onBeforeUnload);

@@ -1,4 +1,3 @@
-import { Padding } from '@mui/icons-material';
 import { useState } from 'react';
 import { useForm, Controller, useFieldArray } from 'react-hook-form';
 
@@ -9,9 +8,43 @@ type FormValues = {
   tags: string[];
   ingredients: { name: string }[];
   steps: { text: string }[];
+  allergens: string[]; // NUEVO
 };
 
 const difficulties = ['Fácil', 'Media', 'Difícil'];
+
+const ALLERGENS = [
+  { id: 'gluten', es: 'Gluten' },
+  { id: 'crustaceans', es: 'Crustáceos' },
+  { id: 'eggs', es: 'Huevos' },
+  { id: 'fish', es: 'Pescado' },
+  { id: 'peanuts', es: 'Cacahuetes' },
+  { id: 'soybeans', es: 'Soja' },
+  { id: 'milk', es: 'Leche' },
+  { id: 'nuts', es: 'Frutos secos' },
+  { id: 'celery', es: 'Apio' },
+  { id: 'mustard', es: 'Mostaza' },
+  { id: 'sesame', es: 'Sésamo' },
+  { id: 'sulphites', es: 'Sulfitos' },
+  { id: 'lupin', es: 'Altramuz' },
+  { id: 'molluscs', es: 'Moluscos' },
+  { id: 'propolis', es: 'Propóleo' },
+  { id: 'corn', es: 'Maíz' },
+];
+
+function toCamelCaseFileName(text: string) {
+  return text
+    .normalize('NFD')                // separar tildes
+    .replace(/[\u0300-\u036f]/g, '') // eliminar tildes
+    .replace(/[^a-zA-Z0-9 ]/g, '')   // quitar caracteres especiales
+    .split(' ')
+    .map((word, idx) =>
+      idx === 0
+        ? word.toLowerCase()
+        : word.charAt(0).toUpperCase() + word.slice(1).toLowerCase()
+    )
+    .join('');
+}
 
 export const RecipeForm = () => {
   const {
@@ -29,6 +62,7 @@ export const RecipeForm = () => {
       tags: [],
       ingredients: [],
       steps: [{ text: '' }],
+      allergens: [], // NUEVO
     },
   });
 
@@ -38,22 +72,18 @@ export const RecipeForm = () => {
   const ingredients = watch('ingredients').map(i => i.name);
   const [ingredientInput, setIngredientInput] = useState('');
 
-  // ----------- INGREDIENTES ------------
+  // INGREDIENTES -----------------
   const handleAddIngredient = () => {
     const input = ingredientInput.trim();
     if (!input) return;
-
     const inputParts = input
       .split(',')
       .map(part => part.trim())
       .filter(part => part.length > 0);
-
     const existing = ingredients.map(i => i.toLowerCase());
-
     const newIngredients = inputParts
       .filter(name => !existing.includes(name.toLowerCase()))
       .map(name => ({ name }));
-
     if (newIngredients.length > 0) {
       const updated = [
         ...ingredients.map(name => ({ name })),
@@ -66,13 +96,11 @@ export const RecipeForm = () => {
 
   const handleIngredientInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value;
-
     if (value.includes(',')) {
       const parts = value
         .split(',')
         .map(part => part.trim())
         .filter(part => part.length > 0 && !ingredients.includes(part));
-
       if (parts.length > 0) {
         const updated = [
           ...ingredients.map(name => ({ name })),
@@ -80,7 +108,6 @@ export const RecipeForm = () => {
         ];
         setValue('ingredients', updated);
       }
-
       setIngredientInput('');
     } else {
       setIngredientInput(value);
@@ -91,22 +118,18 @@ export const RecipeForm = () => {
     const updated = ingredients
       .filter(ing => ing !== ingredientToDelete)
       .map(name => ({ name }));
-
     setValue('ingredients', updated);
   };
 
-  // ---------- TAGS --------------
+  // TAGS -----------------
   const handleAddTag = () => {
     const input = tagInput.trim();
     if (!input) return;
-
     const inputParts = input
       .split(',')
       .map(part => part.trim())
       .filter(part => part.length > 0);
-
     const newTags = inputParts.filter(tag => !tags.includes(tag));
-
     if (newTags.length > 0) {
       setValue('tags', [...tags, ...newTags]);
       setTagInput('');
@@ -115,17 +138,14 @@ export const RecipeForm = () => {
 
   const handleTagInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value;
-
     if (value.includes(',')) {
       const parts = value
         .split(',')
         .map(part => part.trim())
         .filter(part => part.length > 0 && !tags.includes(part));
-
       if (parts.length > 0) {
         setValue('tags', [...tags, ...parts]);
       }
-
       setTagInput('');
     } else {
       setTagInput(value);
@@ -136,22 +156,17 @@ export const RecipeForm = () => {
     setValue('tags', tags.filter(tag => tag !== tagToDelete));
   };
 
-  // ---------- PASOS ----------
-  const {
-    fields: stepFields,
-    append: appendStep,
-    remove: removeStep,
-  } = useFieldArray({ control, name: 'steps' });
+  // PASOS -----------------
+  const { fields: stepFields, append: appendStep, remove: removeStep } =
+    useFieldArray({ control, name: 'steps' });
 
   const onSubmit = async (data: FormValues) => {
     const cleanedIngredients = data.ingredients
       .map(i => i.name.trim())
       .filter(name => name !== '');
-
     const cleanedSteps = data.steps
       .map(s => s.text.trim())
       .filter(text => text !== '');
-
     const formData = new FormData();
     formData.append('title', data.title);
     formData.append('description', data.description);
@@ -159,10 +174,10 @@ export const RecipeForm = () => {
     formData.append('ingredients', JSON.stringify(cleanedIngredients));
     formData.append('steps', JSON.stringify(cleanedSteps));
     formData.append('tags', JSON.stringify(data.tags));
+    formData.append('allergens', JSON.stringify(data.allergens)); // NUEVO
     if (imageFile) {
       formData.append('image', imageFile);
     }
-
     try {
       const res = await fetch('https://backendrecipes.reimii.com/api/recipes', {
         method: 'POST',
@@ -171,19 +186,16 @@ export const RecipeForm = () => {
         },
         body: formData,
       });
-
       if (!res.ok) {
         const errorText = await res.text();
         throw new Error(`Error: ${errorText}`);
       }
-
       reset();
       setImageFile(null);
     } catch (err) {
       console.error('Error al guardar receta:', err);
     }
   };
-
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="p-2 mainlist">
@@ -292,7 +304,49 @@ export const RecipeForm = () => {
             </span>
           ))}
       </div>
-
+      <h3>Alérgenos presentes</h3>
+      <div>
+        <Controller
+          name="allergens"
+          control={control}
+          render={({ field }) => (
+            <div className="allergen-grid">
+              {ALLERGENS.map((a) => (
+                <label
+                  key={a.id}
+                  style={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    width: 90,
+                    cursor: 'pointer',
+                  }}
+                >
+                  <input
+                    type="checkbox"
+                    value={a.id}
+                    checked={field.value.includes(a.id)}
+                    onChange={(e) => {
+                      if (e.target.checked) {
+                        field.onChange([...field.value, a.id]);
+                      } else {
+                        field.onChange(field.value.filter((val: string) => val !== a.id));
+                      }
+                    }}
+                    style={{ marginBottom: 4 }}
+                  />
+                  <img
+                    src={`/allergy/${toCamelCaseFileName(a.es)}.png`}
+                    alt={a.es}
+                    style={{ width: 48, height: 48, objectFit: 'contain' }}
+                  />
+                  <span style={{ fontSize: 12, textAlign: 'center' }}>{a.es}</span>
+                </label>
+              ))}
+            </div>
+          )}
+        />
+      </div>
       <h3>Pasos *</h3>
       {stepFields.map((field, index) => (
         <div key={field.id} className="flex mb-1">

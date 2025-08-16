@@ -1,0 +1,18 @@
+export const ALLERGENS = [
+  { id: 'gluten', es: 'Gluten' },
+  { id: 'crustaceans', es: 'Crustáceos' },
+  { id: 'eggs', es: 'Huevos' },
+  { id: 'fish', es: 'Pescado' },
+  { id: 'peanuts', es: 'Cacahuetes' },
+  { id: 'soybeans', es: 'Soja' },
+  { id: 'milk', es: 'Leche' },
+  { id: 'nuts', es: 'Frutos secos' },
+  { id: 'celery', es: 'Apio' },
+  { id: 'mustard', es: 'Mostaza' },
+  { id: 'sesame', es: 'Sésamo' },
+  { id: 'sulphites', es: 'Sulfitos' },
+  { id: 'lupin', es: 'Altramuz' },
+  { id: 'molluscs', es: 'Moluscos' },
+  { id: 'propolis', es: 'Propóleo' },
+  { id: 'corn', es: 'Maíz' },
+];

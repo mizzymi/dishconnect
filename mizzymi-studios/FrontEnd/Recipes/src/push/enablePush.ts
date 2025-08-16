@@ -29,7 +29,7 @@ export async function enablePush(token: string) {
   await navigator.serviceWorker.ready; // asegura ACTIVO
 
   // 2) VAPID
-  const r = await fetch('/api/push/public-key', { headers: { Authorization: `Bearer ${token}` } });
+  const r = await fetch('https://backendrecipes.reimii.com/api/push/public-key', { headers: { Authorization: `Bearer ${token}` } });
   if (!r.ok) return false;
   const { publicKey } = await r.json();
   const appKey = urlBase64ToUint8Array(publicKey);
@@ -48,7 +48,7 @@ export async function enablePush(token: string) {
   }
 
   // 4) Guardar en backend
-  const resp = await fetch('/api/push/subscribe', {
+  const resp = await fetch('https://backendrecipes.reimii.com/api/push/subscribe', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
     body: JSON.stringify(sub),
