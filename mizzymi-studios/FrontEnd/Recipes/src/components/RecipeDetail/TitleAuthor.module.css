@@ -1,0 +1,8 @@
+.header { margin-bottom: .5rem; }
+.title { font-size: 2rem; font-weight: 700; color: var(--text-color); margin: 0 0 .25rem; }
+.byline { font-size: .95rem; opacity: .9; }
+.link {
+  background: none; border: none; padding: 0;
+  color: var(--text-color); text-decoration: none; cursor: pointer;
+}
+.link:hover { text-decoration: underline; }

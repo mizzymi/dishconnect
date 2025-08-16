@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useMemo, useState, useCallback, useEffect } from 'react';
+import styles from './ToastProvider.module.css';
 
 type ToastType = 'success' | 'error' | 'info';
 type Toast = { id: number; message: string; type: ToastType };
@@ -8,14 +9,8 @@ type ToastCtx = {
   confirm: (message: string, opts?: { okText?: string; cancelText?: string }) => Promise<boolean>;
 };
 
-const Ctx = createContext<ToastCtx>({
-  showToast: () => { },
-  confirm: async () => false,
-});
-
-export function useToast() {
-  return useContext(Ctx);
-}
+const Ctx = createContext<ToastCtx>({ showToast: () => {}, confirm: async () => false });
+export function useToast() { return useContext(Ctx); }
 
 export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [toasts, setToasts] = useState<Toast[]>([]);
@@ -40,7 +35,6 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     });
   }, []);
 
-  // Soporte tecla Escape para cancelar
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && confirmData) {
@@ -58,46 +52,38 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     <Ctx.Provider value={value}>
       {children}
 
-      {/* Toasters normales */}
-      <div className="toast-container" aria-live="polite" aria-atomic="true">
+      {/* Toasters */}
+      <div className={styles.container} aria-live="polite" aria-atomic="true">
         {toasts.map(t => (
-          <div key={t.id} className={`toast ${t.type}`} role="status">
+          <div
+            key={t.id}
+            className={[
+              styles.toast,
+              t.type === 'success' ? styles.success : '',
+              t.type === 'error'   ? styles.error   : '',
+              t.type === 'info'    ? styles.info    : '',
+            ].join(' ')}
+            role="status"
+          >
             {t.message}
           </div>
         ))}
       </div>
 
-      {/* Toast de confirmación */}
+      {/* Confirm */}
       {confirmData && (
-        <div
-          className="toast flexlaterl confirm"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Confirmación"
-          style={{
-            position: 'fixed',
-            top: 16,
-            right: 0,
-            zIndex: 9999,
-          }}
-        >
-          <div style={{ flex: 1 }}>{confirmData.message}</div>
-          <div className='flex'>
+        <div className={styles.confirm} role="dialog" aria-modal="true" aria-label="Confirmación">
+          <div className={styles.confirmMessage}>{confirmData.message}</div>
+          <div className={styles.actions}>
             <button
-              className="btn btn-secondary"
-              onClick={() => {
-                confirmData.resolve(false);
-                setConfirmData(null);
-              }}
+              className={`${styles.btn} ${styles.secondary}`}
+              onClick={() => { confirmData.resolve(false); setConfirmData(null); }}
             >
               {confirmData.cancelText ?? 'Cancelar'}
             </button>
             <button
-              className="btn btn-primary"
-              onClick={() => {
-                confirmData.resolve(true);
-                setConfirmData(null);
-              }}
+              className={`${styles.btn} ${styles.primary}`}
+              onClick={() => { confirmData.resolve(true); setConfirmData(null); }}
             >
               {confirmData.okText ?? 'Aceptar'}
             </button>

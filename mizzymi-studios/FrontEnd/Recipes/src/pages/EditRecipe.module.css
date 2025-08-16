@@ -1,0 +1,37 @@
+.form {
+  padding: 2rem;
+}
+.title {
+  font-size: 1.6rem;
+  font-weight: 700;
+  margin-bottom: 1rem;
+}
+.actions {
+  display: flex;
+  gap: .5rem;
+  justify-content: flex-end;
+  margin-top: 1rem;
+}
+.btn {
+  padding: 0.75rem 1.5rem;
+  font-size: 1rem;
+  font-weight: 500;
+  border: none;
+  border-radius: var(--border-radius);
+  cursor: pointer;
+  transition: background-color var(--transition-fast) ease;
+}
+.primary {
+  background-color: var(--primary-color);
+  color: var(--text-color);
+}
+.primary:hover {
+  background-color: var(--primary-hover);
+}
+.ghost {
+  background: #fff;
+  border: 1px solid #ccc;
+}
+.ghost:hover {
+  background: var(--secondary-bg);
+}

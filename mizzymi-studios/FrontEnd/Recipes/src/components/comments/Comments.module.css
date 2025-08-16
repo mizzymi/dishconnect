@@ -1,0 +1,92 @@
+.comments {
+  margin-top: 1rem;
+}
+.replyForm {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-top: 0.4rem;
+}
+
+.commentItem {
+  padding: 0.5rem 0;
+}
+.commentCard {
+  background: white;
+  border: 1px solid #ddd;
+  border-radius: var(--border-radius);
+  padding: 0.6rem 0.7rem;
+  transition: box-shadow var(--transition-fast),
+    transform var(--transition-fast);
+}
+.commentCard:hover {
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+  transform: translateY(-1px);
+}
+.isNew {
+  animation: newFlash 900ms ease-out;
+}
+
+.commentHeader {
+  display: flex;
+  gap: 0.5rem;
+  align-items: baseline;
+  flex-wrap: wrap;
+}
+.commentUsername {
+  font-weight: 600;
+}
+.commentMeta {
+  font-size: 0.8rem;
+  color: #888;
+}
+.commentText {
+  margin-top: 0.25rem;
+  white-space: pre-wrap;
+}
+
+.commentActions {
+  margin-top: 0.4rem;
+}
+
+.replyChildren {
+  margin-left: 1rem;
+  margin-top: 0.4rem;
+  display: grid;
+  gap: 0.4rem;
+  position: relative;
+}
+.replyChildren::before {
+  content: "";
+  position: absolute;
+  left: -0.6rem;
+  top: 0.2rem;
+  bottom: 0.2rem;
+  width: 2px;
+  background: #ddd;
+  border-radius: 2px;
+}
+.replyChildren > .commentItem {
+  animation: replyIn 140ms ease-out;
+}
+
+/* responsive */
+@media (max-width: 768px) {
+  .commentCard {
+    padding: 0.5rem;
+  }
+  .commentMeta {
+    font-size: 0.75rem;
+  }
+  .commentActions :global(button) {
+    padding: 0.3rem 0.5rem;
+    font-size: 0.75rem;
+  }
+  .replyChildren {
+    margin-left: 0.7rem;
+    gap: 0.35rem;
+  }
+  .replyChildren::before {
+    left: -0.45rem;
+  }
+}

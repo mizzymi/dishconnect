@@ -1,0 +1,13 @@
+.heading { margin: .5rem 0; }
+.input {
+  width: 100%; padding: .6rem 1rem; font-size: 1rem;
+  border: 1px solid #ccc; border-radius: var(--border-radius);
+}
+.input:focus { border-color: var(--primary-color); outline: none; }
+.chips { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .5rem; }
+.chip {
+  background: var(--secondary-color);
+  color: var(--primary-hover);
+  padding: .3rem .8rem; border-radius: 1rem; font-weight: 600; display: inline-flex; align-items: center;
+}
+.del { border: none; background: none; margin-left: .5rem; font-size: 1.1rem; color: var(--error-color); cursor: pointer; }

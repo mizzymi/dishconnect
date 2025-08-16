@@ -1,0 +1,105 @@
+.backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.35);
+  display: grid;
+  place-items: center;
+  z-index: 1000;
+}
+.panel {
+  width: min(92vw, 680px);
+  max-height: 80vh;
+  overflow: auto;
+  background: #fff;
+  border: 1px solid #ddd;
+  border-radius: 0.7rem;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.2);
+  padding: 0.9rem;
+  position: relative;
+}
+.close {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  border: none;
+  background: transparent;
+  font-size: 18px;
+  cursor: pointer;
+  color: #666;
+}
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+.heading {
+  margin: 0;
+}
+.copy {
+  border: none;
+  padding: 0.4rem 0.7rem;
+  border-radius: 999px;
+  background: var(--secondary-color);
+  color: var(--primary-hover);
+  cursor: pointer;
+}
+.copy:hover {
+  background: var(--secondary-color-hover);
+}
+
+.listWrap {
+  margin-top: 0.5rem;
+}
+.loader {
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+}
+.empty {
+  opacity: 0.85;
+  text-align: center;
+  padding: 0.5rem;
+}
+
+.grid {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 0.6rem;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+}
+.card {
+  background: #fff;
+  border: 1px solid #eee;
+  border-radius: 0.6rem;
+  padding: 0.6rem;
+  display: grid;
+  justify-items: center;
+  gap: 0.4rem;
+}
+.avatar {
+  width: 66px;
+  height: 66px;
+}
+.name {
+  font-weight: 700;
+  max-width: 120px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.send {
+  border: none;
+  padding: 0.4rem 0.7rem;
+  border-radius: var(--border-radius);
+  background: var(--primary-color);
+  color: var(--text-color);
+  cursor: pointer;
+}
+.send:disabled {
+  opacity: 0.7;
+  cursor: default;
+}

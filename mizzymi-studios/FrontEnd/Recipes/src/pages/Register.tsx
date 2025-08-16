@@ -1,102 +1,70 @@
-import { useForm, Controller } from 'react-hook-form';
+import { FormProvider } from 'react-hook-form';
 import { useNavigate } from 'react-router-dom';
-import { useToast } from '../components/ToastProvider';
+import styles from '../features/presentational/AuthForm.module.css';
+import { useRegisterForm } from '../hooks';
+import { AuthFormLayout, RHFInput } from '../features';
 
-type RegisterForm = {
-  username: string;
-  email: string;
-  password: string;
-  confirmPassword: string;
-};
-
-export const Register = () => {
+export default function Register() {
+  const { form, onSubmit, submitting } = useRegisterForm();
   const navigate = useNavigate();
-  const toast = useToast();
-  const { control, handleSubmit, watch, formState: { errors } } = useForm<RegisterForm>();
-
-  const onSubmit = async (data: RegisterForm) => {
-    try {
-      const { confirmPassword, ...payload } = data;
-      const res = await fetch('https://backendrecipes.reimii.com/api/auth/register', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      });
-
-      const body = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        const msg = body?.message || 'No se pudo registrar';
-        toast.showToast(msg, 'error');
-        return;
-      }
-
-      toast.showToast(`Usuario ${body.username} registrado`, 'success');
-      navigate('/login');
-    } catch (err) {
-      console.error(err);
-      toast.showToast('Error al conectar con el servidor', 'error');
-    }
-  };
+  const password = form.watch('password');
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="p-2">
-      <h2 className="text-heading">Registro</h2>
-
-      <Controller
-        name="username"
-        control={control}
-        rules={{ required: 'Nombre de usuario requerido' }}
-        render={({ field }) => (
-          <>
-            <input {...field} placeholder="Nombre de usuario" className="input" />
-            {errors.username && <p className="text-error">{errors.username.message}</p>}
-          </>
-        )}
-      />
-
-      <Controller
-        name="email"
-        control={control}
-        rules={{
-          required: 'Email requerido',
-          pattern: { value: /^[^\s@]+@[^\s@]+\.[^\s@]+$/, message: 'Email inválido' },
-        }}
-        render={({ field }) => (
-          <>
-            <input {...field} placeholder="Email" className="input" />
-            {errors.email && <p className="text-error">{errors.email.message}</p>}
-          </>
-        )}
-      />
-
-      <Controller
-        name="password"
-        control={control}
-        rules={{ required: 'Contraseña requerida' }}
-        render={({ field }) => (
-          <>
-            <input {...field} type="password" placeholder="Contraseña" className="input" />
-            {errors.password && <p className="text-error">{errors.password.message}</p>}
-          </>
-        )}
-      />
-
-      <Controller
-        name="confirmPassword"
-        control={control}
-        rules={{
-          required: 'Confirma tu contraseña',
-          validate: (value) => value === watch('password') || 'Las contraseñas no coinciden',
-        }}
-        render={({ field }) => (
-          <>
-            <input {...field} type="password" placeholder="Confirmar contraseña" className="input" />
-            {errors.confirmPassword && <p className="text-error">{errors.confirmPassword.message}</p>}
-          </>
-        )}
-      />
-
-      <button type="submit" className="btn btn-primary mt-2">Registrarse</button>
-    </form>
+    <FormProvider {...form}>
+      <AuthFormLayout
+        title="Registro"
+        onSubmit={form.handleSubmit(onSubmit)}
+        submitting={submitting}
+        submitLabel="Registrarse"
+        secondary={
+          <button
+            type="button"
+            className={`${styles.btn} ${styles.linkBtn}`}
+            onClick={() => navigate('/login')}
+          >
+            Quiero iniciar sesión
+          </button>
+        }
+      >
+        <RHFInput
+          name="username"
+          label="Nombre de usuario"
+          placeholder="Nombre de usuario"
+          autoComplete="username"
+          rules={{ required: 'Nombre de usuario requerido' }}
+        />
+        <RHFInput
+          name="email"
+          label="Email"
+          type="email"
+          placeholder="Email"
+          autoComplete="email"
+          rules={{
+            required: 'Email requerido',
+            pattern: { value: /^[^\s@]+@[^\s@]+\.[^\s@]+$/, message: 'Email inválido' },
+          }}
+        />
+        <RHFInput
+          name="password"
+          label="Contraseña"
+          type="password"
+          placeholder="Contraseña"
+          autoComplete="new-password"
+          rules={{ required: 'Contraseña requerida' }}
+        />
+        <RHFInput
+          name="confirmPassword"
+          label="Confirmar contraseña"
+          type="password"
+          placeholder="Confirmar contraseña"
+          autoComplete="new-password"
+          rules={{
+            required: 'Confirma tu contraseña',
+            validate: (value: string) =>
+              value === password || 'Las contraseñas no coinciden',
+          }}
+        />
+      </AuthFormLayout>
+    </FormProvider>
   );
-};
+}

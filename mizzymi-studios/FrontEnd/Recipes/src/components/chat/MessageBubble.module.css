@@ -1,0 +1,21 @@
+.bubble {
+  background: var(--chat-in);
+  color: #0f172a;
+  padding: 10px 12px;
+  border-radius: var(--chat-radius);
+  border-top-left-radius: 8px;
+  line-height: 1.25;
+  word-wrap: break-word;
+  overflow-wrap: anywhere;
+}
+
+.mine {
+  background: var(--chat-accent, var(--chat-out));
+  color: var(--chat-bg);
+  border-top-left-radius: var(--chat-radius);
+  border-top-right-radius: 8px;
+}
+
+.share {
+  padding: 8px;
+}

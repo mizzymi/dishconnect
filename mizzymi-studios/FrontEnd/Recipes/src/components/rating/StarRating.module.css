@@ -1,0 +1,29 @@
+.container {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding: 1rem;
+  margin-top: 0.5rem;
+}
+
+.summary {
+  font-size: 0.85rem;
+  color: #666;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.star {
+  font-size: 1.5rem;
+  user-select: none;
+  color: var(--primary-color);
+  line-height: 1;
+}
+
+@media (max-width: 768px) {
+  .star { font-size: 1.25rem; }
+  .summary { font-size: 0.8rem; }
+}

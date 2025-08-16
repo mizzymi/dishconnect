@@ -1,0 +1,13 @@
+.avatar {
+  display: grid;
+  place-items: center;
+  color: white;
+  font-weight: 800;
+  border-radius: 50%;
+  box-shadow: 0 2px 8px rgba(0,0,0,.18);
+  overflow: hidden;
+}
+
+.ring {
+  border: 3px solid #ff6a00;
+}

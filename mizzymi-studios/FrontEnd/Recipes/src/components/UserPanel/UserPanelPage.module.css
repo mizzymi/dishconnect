@@ -1,0 +1,10 @@
+.container { padding: 2rem; }
+.heading { font-size: 1.6rem; font-weight: 700; margin-bottom: .5rem; }
+.sessionText { margin-bottom: 1rem; }
+.empty { margin: .5rem 0 1rem; opacity: .9; }
+.loaderWrap {
+  min-height: 60vh;
+  display: grid;
+  place-items: center;
+  padding: 2rem;
+}

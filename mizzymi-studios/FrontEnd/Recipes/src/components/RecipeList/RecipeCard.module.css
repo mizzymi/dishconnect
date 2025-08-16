@@ -1,0 +1,77 @@
+.card {
+  display: grid;
+  grid-template-columns: 8rem 1fr;
+  gap: 0.4rem;
+  background: #fff;
+  border-radius: 0.5rem;
+  box-shadow: 0 0.2rem 0.5rem rgba(0,0,0,0.1);
+  cursor: pointer;
+  padding: 1rem;
+}
+.card:focus { outline: 2px solid var(--primary-color); }
+
+.recipeImg {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  object-fit: cover;
+  border-radius: var(--border-radius);
+}
+
+.titleRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+}
+.cardTitle {
+  text-align: center;
+  margin: 0;
+  font-weight: 600;
+  flex: 1;
+}
+.allergensRow {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: 0.3rem;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.allergenIcon {
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+}
+
+.metaRow {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: 2rem 1fr;
+  align-items: center;
+}
+.metaLeft {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+}
+.smallIcon {
+  width: 1.3rem;
+  height: 1.3rem;
+}
+.author { text-align: right; }
+
+.btn {
+  grid-column: 1 / -1;
+  padding: 0.75rem 1.5rem;
+  font-size: 1rem;
+  font-weight: 500;
+  border: none;
+  border-radius: var(--border-radius);
+  cursor: pointer;
+  transition: background-color var(--transition-fast) ease;
+  width: 100%;
+}
+.btnPrimary {
+  background-color: var(--primary-color);
+  color: var(--text-color);
+}
+.btnPrimary:hover { background-color: var(--primary-hover); }

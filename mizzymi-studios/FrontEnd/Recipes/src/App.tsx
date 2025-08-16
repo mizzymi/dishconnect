@@ -1,17 +1,10 @@
 import { Routes, Route, Navigate } from 'react-router-dom';
-import { RecipeForm } from './pages/RecipeForm';
-import { RecipeDetail } from './pages/RecipeDetail';
-import { RecipeList } from './pages/RecipeList';
-import { Login } from './pages/Login';
-import { Register } from './pages/Register';
-import ProtectedRoute from './components/ProtectedRoute';
 import UserPanel from './pages/UserPanel';
-import EditRecipe from './pages/EditRecipe';
 import UserProfile from './pages/UserProfile';
-import ChatRoom from './pages/ChatRoom';
-import ChatList from './pages/ChatList';
 import { initPush } from './push/initPush';
 import { useEffect } from 'react';
+import { ProtectedRoute } from './components';
+import { ChatList, ChatRoom, EditRecipe, Login, RecipeDetail, RecipeForm, RecipeList, Register } from './pages';
 
 const App = () => {
   useEffect(() => { initPush(); }, []);

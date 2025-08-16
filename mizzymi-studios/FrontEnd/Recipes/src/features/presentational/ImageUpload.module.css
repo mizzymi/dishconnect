@@ -1,0 +1,6 @@
+.label { display: block; font-weight: 500; margin-bottom: .4rem; }
+.file {
+  width: 100%; padding: .5rem; font-size: .95rem;
+  border: 1px solid #ccc; border-radius: var(--border-radius); background: #fff;
+}
+.file:focus { border-color: var(--primary-color); outline: none; }

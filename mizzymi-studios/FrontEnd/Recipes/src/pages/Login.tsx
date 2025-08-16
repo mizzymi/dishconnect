@@ -1,73 +1,47 @@
-import { useForm, Controller } from 'react-hook-form';
-import { useAppDispatch } from '../hooks/useRedux';
-import { login } from '../features/auth/authSlice';
+import { FormProvider } from 'react-hook-form';
 import { useNavigate } from 'react-router-dom';
-import { enablePush } from '../push/enablePush';
-import { useToast } from '../components/ToastProvider';
+import styles from '../features/presentational/AuthForm.module.css';
+import { useLoginForm } from '../hooks';
+import { AuthFormLayout, RHFInput } from '../features';
 
-type LoginForm = { email: string; password: string };
-
-export const Login = () => {
-  const { control, handleSubmit, formState: { errors } } = useForm<LoginForm>();
-  const dispatch = useAppDispatch();
+export default function Login() {
+  const { form, onSubmit, submitting } = useLoginForm();
   const navigate = useNavigate();
-  const toast = useToast();
-
-  const onSubmit = async (data: LoginForm) => {
-  try {
-    await dispatch(login(data)).unwrap(); 
-
-    try {
-      await enablePush;
-    } catch {
-    }
-
-    toast.showToast('¡Bienvenido!', 'success');
-    navigate('/');
-  } catch (e: any) {
-    const msg = e?.message || 'No se pudo iniciar sesión';
-    toast.showToast(msg, 'error');
-  }
-};
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="p-2 mainlist">
-      <h2 className="text-heading">Iniciar sesión</h2>
-
-      <label>Email</label>
-      <Controller
-        name="email"
-        control={control}
-        rules={{ required: 'Email requerido' }}
-        render={({ field }) => (
-          <>
-            <input {...field} placeholder="Email" className="input" />
-            {errors.email && <p className="text-error">{errors.email.message}</p>}
-          </>
-        )}
-      />
-
-      <label>Contraseña</label>
-      <Controller
-        name="password"
-        control={control}
-        rules={{ required: 'Contraseña requerida' }}
-        render={({ field }) => (
-          <>
-            <input {...field} type="password" placeholder="Contraseña" className="input" />
-            {errors.password && <p className="text-error">{errors.password.message}</p>}
-          </>
-        )}
-      />
-
-      <button type="submit" className="btn btn-primary mt-2">Iniciar sesión</button>
-
-      <p className="flexlaterl mt-2">
-        ¿No tienes cuenta?
-        <button type="button" className="btn-primary btn-friend" onClick={() => navigate('/register')}>
-          Registrar
-        </button>
-      </p>
-    </form>
+    <FormProvider {...form}>
+      <AuthFormLayout
+        title="Iniciar sesión"
+        onSubmit={form.handleSubmit(onSubmit)}
+        submitting={submitting}
+        submitLabel="Iniciar sesión"
+        secondary={
+          <button
+            type="button"
+            className={`${styles.btn} ${styles.linkBtn}`}
+            onClick={() => navigate('/register')}
+          >
+           Me quiero Registrar
+          </button>
+        }
+      >
+        <RHFInput
+          name="email"
+          label="Email"
+          type="email"
+          placeholder="Email"
+          autoComplete="email"
+          rules={{ required: 'Email requerido' }}
+        />
+        <RHFInput
+          name="password"
+          label="Contraseña"
+          type="password"
+          placeholder="Contraseña"
+          autoComplete="current-password"
+          rules={{ required: 'Contraseña requerida' }}
+        />
+      </AuthFormLayout>
+    </FormProvider>
   );
-};
+}

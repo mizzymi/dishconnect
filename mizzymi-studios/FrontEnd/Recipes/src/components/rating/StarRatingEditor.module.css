@@ -1,0 +1,47 @@
+.container {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  align-items: center;
+  justify-content: center;
+  padding: 0.75rem 0;
+}
+
+.title {
+  text-align: center;
+  width: 300px;
+  max-width: 50vw;
+}
+
+.group {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.star {
+  font-size: 1.5rem;
+  cursor: pointer;
+  user-select: none;
+  color: var(--primary-color);
+  background: none;
+  border: none;
+  padding: 0;
+  line-height: 1;
+}
+.star:hover {
+  transform: scale(1.06);
+}
+
+.summary {
+  font-size: 0.85rem;
+  color: #666;
+}
+
+/* compacto */
+@media (max-width: 768px) {
+  .star { font-size: 1.25rem; }
+  .summary { font-size: 0.8rem; }
+  .title { max-width: 80vw; }
+}

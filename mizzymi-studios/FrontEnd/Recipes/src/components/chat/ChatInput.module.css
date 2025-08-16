@@ -1,0 +1,37 @@
+.form {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 10px;
+  background: var(--chat-panel);
+  border-top: 1px solid var(--chat-border);
+  position: sticky;
+  bottom: 0;
+  width: 100%;
+  z-index: 1;
+}
+
+.input {
+  flex: 1;
+  height: 44px;
+  border-radius: 9999px;
+  border: 1px solid var(--chat-border);
+  background: #fff;
+  padding: 0 14px;
+  outline: none;
+}
+
+.input:focus {
+  border-color: color-mix(in oklab, var(--chat-accent) 35%, #999 65%);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--chat-accent) 20%, #fff 80%);
+}
+
+.send {
+  padding: 0.5rem;
+  border-radius: 9999px;
+  border: none;
+  background: var(--primary-color);
+  color: var(--text-color);
+  cursor: pointer;
+}
+.send:disabled { opacity: .6; cursor: not-allowed; }

@@ -1,0 +1,26 @@
+.input {
+  width: 100%;
+  max-width: 100% !important;
+  padding: 0.6rem 1rem;
+  font-size: 1rem;
+  border: 1px solid #ccc;
+  border-radius: var(--border-radius);
+  margin: 0 auto 0.5rem;
+}
+.input:focus {
+  border-color: var(--primary-color);
+  outline: none;
+}
+
+.filterButton {
+  padding: 0.6rem 1rem;
+  font-size: 1rem;
+  border: 1px solid #ccc;
+  border-radius: var(--border-radius);
+  margin: 0 auto 0.5rem;
+  background: var(--primary-color);
+  color: var(--text-color);
+}
+.filterButton:hover {
+  background: var(--primary-hover);
+}

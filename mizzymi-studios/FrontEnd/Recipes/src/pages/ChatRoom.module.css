@@ -1,0 +1,13 @@
+.chat {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  height: calc(100vh - 40px - 56px - 50px - 40px) !important;
+  margin: auto;
+  background: var(--chat-bg);
+  border-radius: 12px;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.06);
+  overflow: auto;
+}
+

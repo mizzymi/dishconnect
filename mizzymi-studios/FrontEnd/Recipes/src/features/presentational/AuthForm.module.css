@@ -1,0 +1,63 @@
+.form {
+  padding: 2rem;
+  max-width: 540px;
+  margin: 0 auto;
+}
+
+.title {
+  font-size: 1.6rem;
+  font-weight: 700;
+  margin-bottom: 1rem;
+}
+
+.field { margin-bottom: .75rem; }
+.label { display: block; font-weight: 500; margin-bottom: .35rem; }
+
+.input {
+  width: 100%;
+  padding: .6rem 1rem;
+  font-size: 1rem;
+  border: 1px solid #ccc;
+  border-radius: var(--border-radius);
+}
+.input:focus { border-color: var(--primary-color); outline: none; }
+
+.error { color: var(--error-color); font-size: .9rem; margin-top: .25rem; }
+
+.actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: .75rem;
+  margin-top: 1rem;
+}
+
+.btn {
+  padding: 0.7rem 1.2rem;
+  font-size: 1rem;
+  font-weight: 500;
+  border: none;
+  border-radius: var(--border-radius);
+  cursor: pointer;
+  transition: background-color var(--transition-fast) ease;
+}
+
+.primary {
+  background-color: var(--primary-color);
+  color: var(--text-color);
+}
+.primary:disabled {
+  opacity: .6;
+  cursor: not-allowed;
+}
+.primary:not(:disabled):hover {
+  background-color: var(--primary-hover);
+}
+
+.linkBtn {
+  background: #fff;
+  border: 1px solid #ccc;
+}
+.linkBtn:hover {
+  background: var(--secondary-bg);
+}

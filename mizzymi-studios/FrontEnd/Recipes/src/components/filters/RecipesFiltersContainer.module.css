@@ -1,0 +1,15 @@
+.actionsRight {
+  text-align: right;
+  margin-top: 0.5rem;
+}
+
+.ghostBtn {
+  padding: 0.6rem 1rem;
+  font-size: 1rem;
+  border: 1px solid #ccc;
+  border-radius: var(--border-radius);
+  background: #fff;
+  color: var(--text-color);
+  cursor: pointer;
+}
+.ghostBtn:hover { background: var(--secondary-bg); }

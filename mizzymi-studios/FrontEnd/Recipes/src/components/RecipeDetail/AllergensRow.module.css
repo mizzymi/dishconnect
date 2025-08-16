@@ -1,0 +1,12 @@
+.row {
+  display: flex;
+  gap: .35rem;
+  flex-wrap: wrap;
+  justify-content: center;
+  margin: .5rem 0;
+}
+.icon {
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+}

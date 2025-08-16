@@ -1,0 +1,10 @@
+.img {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  object-fit: cover;
+  display: block;
+  border-radius: var(--border-radius);
+  box-shadow: 0 4px 10px rgb(0 0 0 / 0.15);
+  margin-bottom: 1rem;
+  user-select: none;
+}

@@ -7,6 +7,12 @@ export default defineConfig({
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),
+      '@/components': path.resolve(__dirname, './src/components'),
+      '@/hooks': path.resolve(__dirname, './src/hooks'),
+      '@/types': path.resolve(__dirname, './src/types'),
+      '@/constants': path.resolve(__dirname, './src/constants'),
+      '@/api': path.resolve(__dirname, './src/api'),
+      '@/features': path.resolve(__dirname, './src/features'),
     },
   },
   server: {

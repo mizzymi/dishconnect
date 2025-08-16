@@ -1,0 +1,10 @@
+.heading {
+  font-size: 1.25rem;
+  font-weight: 600;
+  margin-top: 1.25rem;
+  margin-bottom: .6rem;
+  border-bottom: 2px solid var(--primary-color);
+  padding-bottom: .2rem;
+}
+.list { margin-left: 1.2rem; margin-bottom: 1rem; line-height: 1.5; }
+.list li { margin-bottom: .35rem; }

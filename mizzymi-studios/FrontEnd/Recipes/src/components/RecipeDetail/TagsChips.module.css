@@ -1,0 +1,14 @@
+.container {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+  margin: .5rem 0 0.75rem;
+}
+.tag {
+  background: var(--secondary-color);
+  padding: .3rem .8rem;
+  border-radius: 1rem;
+  font-size: .9rem;
+  font-weight: 600;
+  color: var(--primary-hover);
+}

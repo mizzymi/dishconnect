@@ -1,0 +1,2 @@
+.bar { display: grid; gap: .75rem; margin: .5rem 0 1rem; }
+.inline { display: flex; align-items: center; gap: .75rem; flex-wrap: wrap; }

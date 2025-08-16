@@ -4,11 +4,9 @@ import { Provider } from 'react-redux';
 import { store } from './app/store';
 import { BrowserRouter } from 'react-router-dom';
 import App from './App';
-import NavBar from './components/NavBar';
 import { Container } from '@mui/material';
 import './index.css'
-import { ToastProvider } from './components/ToastProvider';
-import { ChatProvider } from './components/ChatProvider';
+import { ChatProvider, NavBar, ToastProvider } from './components';
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
