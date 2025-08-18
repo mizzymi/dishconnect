@@ -8,6 +8,8 @@
 .item {
   display: flex;
   align-items: center;
+  justify-content: center;
+  flex-direction: column;
   gap: 0.5rem;
 }
 .badge {
@@ -25,8 +27,4 @@
   color: #372b1fff;
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
 }
-@media (max-width: 640px) {
-  .grid {
-    grid-template-columns: 1fr;
-  }
-}
+

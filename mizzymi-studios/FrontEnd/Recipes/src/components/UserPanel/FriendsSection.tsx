@@ -2,7 +2,7 @@ import type { Friend, IncomingReq } from '../../hooks/useUserPanel';
 import s from './FriendsSection.module.css';
 import btn from '../ui/Button.module.css';
 import { useNavigate } from 'react-router-dom';
-import Avatar from '../chat/Avatar'; // <-- mantiene el import
+import Avatar from '../chat/Avatar';
 
 type Props = {
   incoming: IncomingReq[];

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import api from "../api/axios";
+import api from "@/api/axios";
 import { useToast } from "../components";
 
 type ActionState = "saving" | "unsaving" | null;

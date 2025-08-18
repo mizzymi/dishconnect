@@ -33,3 +33,9 @@
 .shareBtn:hover {
   background: var(--secondary-color-hover);
 }
+
+@media (max-width: 599px) {
+  .header {
+    grid-template-columns: 1fr;    
+  }
+}

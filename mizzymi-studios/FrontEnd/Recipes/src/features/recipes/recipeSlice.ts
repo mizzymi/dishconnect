@@ -1,6 +1,6 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import type { Recipe } from '../../types/recipe';
-import axios from '../../api/axios';
+import axios from '@/api/axios';
 
 interface RecipeState {
   recipes: string[];

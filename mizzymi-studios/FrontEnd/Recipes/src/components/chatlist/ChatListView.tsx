@@ -2,6 +2,7 @@ import React from "react";
 import { Link } from "react-router-dom";
 import type { ConvWithOther, UserLite } from "../../hooks/useChatList";
 import s from "./ChatList.module.css";
+import Avatar from "../chat/Avatar";
 
 type Props = {
   loading: boolean;
@@ -74,7 +75,10 @@ const ChatListView: React.FC<Props> = ({ loading, recentConvs, unreadByConv, fri
                   title="Iniciar conversación"
                 >
                   <div className={s.text}>
-                    <strong>{f.username}</strong>
+                    <div className={s.flex}>
+                      <Avatar id={f._id} username={f.username} size={40} />
+                      <strong>{f.username}</strong>
+                    </div>
                     <span>Iniciar chat</span>
                   </div>
                 </button>

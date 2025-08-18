@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import Filtros from './Filtros';
 import styles from './RecipesFiltersContainer.module.css';
+import btn from '../ui/Button.module.css';
 
 export type RecipesFiltersContainerProps = {
   showFilters?: boolean;
@@ -53,7 +54,7 @@ export default function RecipesFiltersContainer({
       />
 
       <div className={styles.actionsRight}>
-        <button type="button" className={styles.ghostBtn} onClick={onReset}>
+        <button type="button" className={btn.small} onClick={onReset}>
           Limpiar filtros
         </button>
       </div>

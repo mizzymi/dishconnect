@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useAppDispatch } from "./useRedux";
 import { sendFeedback } from "../features/recipes/recommendationsSlice";
-import api from "../api/axios";
+import api from "@/api/axios";
 
 type UseRecipeFeedbackParams = {
   recipeId: string;

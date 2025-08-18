@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import api from "../api/axios";
+import api from "@/api/axios";
 import { useChat } from "../components/";
 
 export type UserLite = { _id: string; username: string };

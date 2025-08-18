@@ -75,8 +75,9 @@ section > h3 {
 }
 
 .text {
-  display: grid;
-  gap: 2px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
   min-width: 0;
 }
 .text strong {
@@ -139,6 +140,11 @@ section > h3 {
   border-radius: 50%;
   animation: spin 0.8s linear infinite;
   margin: 2rem auto;
+}
+.flex{
+  display: flex;
+  align-items: center;
+  gap: 1rem;
 }
 @keyframes spin {
   to { transform: rotate(360deg); }

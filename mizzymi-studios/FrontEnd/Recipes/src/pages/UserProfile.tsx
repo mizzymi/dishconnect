@@ -1,7 +1,8 @@
-import { useParams } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import { usePublicProfile } from '../hooks/usePublicProfile';
 import styles from './UserProfile.module.css';
 import { ProfileHeader, SharePopover, CountersBar, ProfileTabs, FriendsGrid, RecipesGrid } from '../components';
+import api from '@/api/axios';
 
 export default function UserProfile() {
   const { id } = useParams<{ id: string }>();
@@ -13,44 +14,44 @@ export default function UserProfile() {
     backendBaseUrl,
     copyProfileLink, sendShareToFriend, openRecipe, openUser,
   } = usePublicProfile(id);
+  const navigate = useNavigate();
 
   if (loading) return <div className="loader" />;
   if (!user) return <p className="text-error">Usuario no encontrado</p>;
 
   return (
     <div className={`${styles.container} mainlist`}>
+      <div className={styles.card}>
+        <ProfileHeader
+          userId={user._id}
+          username={user.username}
+          onToggleShare={() => setShowShareMenu(v => !v)}
+          showShare={showShareMenu}
+        >
+          {showShareMenu && (
+            <SharePopover
+              username={user.username}
+              userId={user._id}
+              friends={shareFriends}
+              loading={loadingMyFriends}
+              onClose={() => setShowShareMenu(false)}
+              onCopyLink={() => copyProfileLink(user._id)}
+              onSendTo={(fid) => sendShareToFriend(fid, user)}
+              busy={sharingBusy}
+              sendingId={sendingId}
+            />
+          )}
+        </ProfileHeader>
+
+        <CountersBar
+          recipesCount={recipes.length}
+          likesCount={liked.length}
+          friendsCount={friends.length}
+          loadingLikes={loadingLikes}
+          loadingFriends={loadingFriends}
+        />
+      </div>
       <div className={styles.sticky}>
-        <div className={styles.card}>
-          <ProfileHeader
-            userId={user._id}
-            username={user.username}
-            onToggleShare={() => setShowShareMenu(v => !v)}
-            showShare={showShareMenu}
-          >
-            {showShareMenu && (
-              <SharePopover
-                username={user.username}
-                userId={user._id}
-                friends={shareFriends}
-                loading={loadingMyFriends}
-                onClose={() => setShowShareMenu(false)}
-                onCopyLink={() => copyProfileLink(user._id)}
-                onSendTo={(fid) => sendShareToFriend(fid, user)}
-                busy={sharingBusy}
-                sendingId={sendingId}
-              />
-            )}
-          </ProfileHeader>
-
-          <CountersBar
-            recipesCount={recipes.length}
-            likesCount={liked.length}
-            friendsCount={friends.length}
-            loadingLikes={loadingLikes}
-            loadingFriends={loadingFriends}
-          />
-        </div>
-
         <ProfileTabs active={tab} onChange={setTab} />
       </div>
 
@@ -91,15 +92,12 @@ export default function UserProfile() {
           friends={friends}
           loading={loadingFriends}
           onOpenUser={openUser}
-          onStartChat={(fid) => {
-            (async () => {
-              try {
-                const { data: conv } = await (await import('../api/axios')).default.post(`/chats/with/${fid}`);
-                openUser(`chat/${conv._id}`);
-              } catch{
-
-              }
-            })();
+          onStartChat={async (fid) => {
+            try {
+              const { data: conv } = await api.post(`/chats/with/${fid}`);
+              navigate(`/chat/${conv._id}`);
+            } catch {
+            }
           }}
         />
       )}

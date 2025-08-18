@@ -1,4 +1,3 @@
-import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { Provider } from 'react-redux';
 import { store } from './app/store';
@@ -9,20 +8,18 @@ import './index.css'
 import { ChatProvider, NavBar, ToastProvider } from './components';
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
-  <React.StrictMode>
-    <Provider store={store}>
-      <BrowserRouter>
-        <NavBar />
-        <Container sx={{ mt: 4 }}>
-          <ToastProvider>
-            <ChatProvider>
-              <App />
-            </ChatProvider>
-          </ToastProvider>
-        </Container>
-      </BrowserRouter>
-    </Provider>
-  </React.StrictMode>
+  <Provider store={store}>
+    <BrowserRouter>
+      <NavBar />
+      <Container style={{ padding: '0 !important', display: 'flex', flexDirection: 'column' }}>
+        <ToastProvider>
+          <ChatProvider>
+            <App />
+          </ChatProvider>
+        </ToastProvider>
+      </Container>
+    </BrowserRouter>
+  </Provider>
 );
 
 if ('serviceWorker' in navigator) {

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { FieldValues, UseFormReturn } from 'react-hook-form';
-import api from '../api/axios';
+import api from '@/api/axios';
 
 // Tipado mínimo del backend (ajusta si tienes tu Recipe en src/types)
 type BackendRecipe = {

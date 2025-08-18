@@ -27,8 +27,6 @@ export default function RecipeList() {
 
   return (
     <div className={styles.container}>
-      <h2 className={styles.heading}>Todas las recetas</h2>
-
       <div className={styles.stickyBar}>
         <RecipesFiltersContainer
           difficultyFilter={difficultyFilter}

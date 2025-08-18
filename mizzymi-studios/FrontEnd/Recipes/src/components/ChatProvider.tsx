@@ -1,7 +1,7 @@
 // ChatProvider.tsx
 import React, { createContext, useContext, useEffect, useMemo, useRef, useState, useCallback } from 'react';
 import { io, Socket } from 'socket.io-client';
-import api from '../api/axios';
+import api from '@/api/axios';
 import type { ChatMessage } from '../types';
 
 type TypingPayload = { convId: string; userId: string; typing: boolean };

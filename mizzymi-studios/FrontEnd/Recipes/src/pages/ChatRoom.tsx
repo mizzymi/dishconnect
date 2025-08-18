@@ -19,21 +19,21 @@ export default function ChatRoom() {
 
   if (!convId) {
     return (
-      <div className={`${s.chat} mainList`}>
+      <div className={`${s.chat} `}>
         <p>Conversación no especificada.</p>
       </div>
     );
   }
   if (notFound) {
     return (
-      <div className={`${s.chat} mainList`}>
+      <div className={`${s.chat} `}>
         <p>Conversación no encontrada.</p>
       </div>
     );
   }
 
   return (
-    <div className={`${s.chat} mainList`}>
+    <div className={`${s.chat} `}>
       <MessagesList msgs={msgs} myId={myId} loading={loading} listRef={listRef} endRef={endRef} />
       <ChatInput
         text={text}

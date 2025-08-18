@@ -1,5 +1,5 @@
 import { useState } from "react";
-import api from "../api/axios";
+import api from "@/api/axios";
 import type { CommentNode } from "../types";
 import { useToast } from "../components"; // ajusta la ruta si tu provider está en otro sitio
 

@@ -10,7 +10,7 @@
   --error-color: #d32f2f;
   --border-radius: 0.25rem;
   --transition-fast: 0.2s;
-  --chat-bg: #f6f7fb;
+  --chat-bg: #ffffff;
   --chat-panel: #ffffff;
   --chat-accent: var(--primary-color, #ffa24a);
   --chat-in: #eef2f7;
@@ -31,13 +31,6 @@ body {
   font-size: 1rem;
   color: var(--text-color);
   background-color: #f9f9f9;
-}
-
-/* Utilidad global muy usada */
-.sticky {
-  position: sticky;
-  top: 0;
-  z-index: 50;
 }
 
 /* Loader compartido */
@@ -89,9 +82,10 @@ body {
 
 @media (max-width: 599px) {
   .mainlist {
-    height: calc(100vh - 40px - 56px - 50px);
-    padding: 1 !important;
+    height: calc(100vh - 40px - 60px );
+    padding: 0.5rem !important;
     margin: 0 !important;
     overflow: auto;
+    width: 100%;
   }
 }

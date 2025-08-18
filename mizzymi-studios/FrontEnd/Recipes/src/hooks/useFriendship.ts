@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import api from "../api/axios";
+import api from "@/api/axios";
 import { useToast } from "../components";
 
 export type RelationshipStatus = "self" | "friends" | "requested" | "incoming" | "none";

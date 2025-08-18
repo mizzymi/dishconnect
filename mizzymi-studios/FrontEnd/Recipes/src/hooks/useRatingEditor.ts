@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback, useMemo } from "react";
-import api from "../api/axios";
+import api from "@/api/axios";
 import { useToast } from "../components";
 
 type UseRatingEditorOptions = {

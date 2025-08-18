@@ -1,5 +1,6 @@
 import React from "react";
 import { useFriendship } from "../../hooks";
+import btn from "../ui/Button.module.css";
 
 type Props = {
   targetUserId: string;
@@ -14,7 +15,7 @@ const FriendButton: React.FC<Props> = ({ targetUserId, friendName }) => {
   if (status === "friends") {
     return (
       <button
-        className="btn-friend btn-secondary"
+        className={`${btn.friend} ${btn.secondary}`}
         onClick={() => remove({ friendName })} // confirm por defecto = true
         disabled={loading}
       >
@@ -25,7 +26,8 @@ const FriendButton: React.FC<Props> = ({ targetUserId, friendName }) => {
 
   if (status === "requested") {
     return (
-      <button className="btn-friend btn-secondary" disabled>
+      <button
+        className={`${btn.friend} ${btn.secondary}`} disabled>
         Solicitud enviada
       </button>
     );
@@ -34,7 +36,7 @@ const FriendButton: React.FC<Props> = ({ targetUserId, friendName }) => {
   if (status === "incoming") {
     return (
       <button
-        className="btn-friend btn-primary"
+        className={`${btn.friend} ${btn.primary}`}
         onClick={accept}
         disabled={loading}
       >
@@ -44,7 +46,11 @@ const FriendButton: React.FC<Props> = ({ targetUserId, friendName }) => {
   }
 
   return (
-    <button className="btn-friend btn-secondary" onClick={request} disabled={loading}>
+    <button
+      className={`${btn.friend} ${btn.secondary}`}
+      onClick={request}
+      disabled={loading}
+    >
       Agregar amigo
     </button>
   );

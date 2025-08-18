@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import api from "../api/axios";
+import api from "@/api/axios";
 import { useNavigate } from "react-router-dom";
 import { useChat, useToast } from "../components";
 import type { NotificationItem as Noti } from "../types";

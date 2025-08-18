@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import api from '../api/axios';
+import api from '@/api/axios';
 import { useToast } from '../components/ToastProvider';
 
 export type PublicUser = { _id: string; username: string; email?: string };

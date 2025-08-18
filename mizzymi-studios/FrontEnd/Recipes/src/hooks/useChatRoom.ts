@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
-import api from '../api/axios';
+import api from '@/api/axios';
 import { useChat } from '../components';
 import type { ChatMessage } from '../types';
 import { useMyId } from './useMyId';

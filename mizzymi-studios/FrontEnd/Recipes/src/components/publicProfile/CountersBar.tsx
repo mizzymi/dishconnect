@@ -22,7 +22,7 @@ export default function CountersBar({
   return (
     <div className={s.grid}>
       <div className={s.item}>
-        <h3>Publicaciones</h3>
+        <h3>Post</h3>
         <Badge value={recipesCount} />
       </div>
       <div className={s.item}>

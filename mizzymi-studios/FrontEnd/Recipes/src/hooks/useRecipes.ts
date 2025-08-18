@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import api from '../api/axios';
+import api from '@/api/axios';
 import type { Recipe } from '../types';
 import { useToast } from '../components';
 
