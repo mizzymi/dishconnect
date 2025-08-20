@@ -1,0 +1,55 @@
+.wrap {
+  display: flex;
+  margin: 8px 0;
+}
+.mine {
+  justify-content: flex-end;
+  background-color: var(--chat-accent, var(--chat-out));
+  color: var(--chat-bg);
+  border-radius: 12px;
+}
+.their {
+  justify-content: flex-start;
+  background-color: var(--chat-in);
+  border-radius: 12px;
+}
+.card {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  border: none;
+  padding: 8px;
+  background: none;
+  cursor: pointer;
+  max-width: 420px;
+  text-align: left;
+}
+.thumb {
+  width: 2.5rem;
+  height: 2.5rem;
+  object-fit: cover;
+  border-radius: 8px;
+}
+.ph {
+  width: 64px;
+  height: 64px;
+  background: #eee;
+  border-radius: 8px;
+}
+.meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.title {
+  font-weight: 600;
+  white-space: wrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  max-width: 300px;
+}
+.sub {
+  font-size: 12px;
+  white-space: nowrap;
+  color: #666;
+}

@@ -18,6 +18,7 @@ export { useChatPresence } from "./useChatPresence";
 export { useMyId } from "./useMyId";
 export { useRecipeListFilters } from "./useRecipeListFilters";
 export { useRecipes } from "./useRecipes"
+export { useShareRecipe } from "./useShareRecipe"
 export { usePublicProfile } from "./usePublicProfile";
 export * from './useRecipeForm';
 export * from './useEditRecipe';

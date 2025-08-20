@@ -13,9 +13,9 @@
   --chat-bg: #ffffff;
   --chat-panel: #ffffff;
   --chat-accent: var(--primary-color, #ffa24a);
-  --chat-in: #eef2f7;
+  --chat-in: #f7f4ee;
   --chat-out: #ff7b00;
-  --chat-muted: #6b7280;
+  --chat-muted: #80756b;
   --chat-border: #e5e7eb;
   --chat-radius: 16px;
 }

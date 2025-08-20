@@ -6,3 +6,4 @@ export { default as IngredientsList } from './IngredientsList';
 export { default as StepsList } from './StepsList';
 export { default as ActionBar } from './ActionBar';
 export { default as RecommendationsGrid } from './RecommendationsGrid';
+export { default as ShareRecipePopover } from './ShareRecipePopover';

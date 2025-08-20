@@ -76,7 +76,7 @@ export default function EditRecipe() {
 
   return (
     <FormProvider {...form}>
-      <form onSubmit={form.handleSubmit(submitEdit)} className={styles.form}>
+      <form onSubmit={form.handleSubmit(submitEdit)} className='mainlist'>
         <h2 className={styles.title}>Editar Receta</h2>
 
         <RHFTextField name="title" label="Título *" />

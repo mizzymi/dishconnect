@@ -8,11 +8,11 @@ export function useNotifications() {
   const [items, setItems] = useState<Noti[]>([]);
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [msgCount, setMsgCount] = useState(0); // mensajes de chat sin leer
+  const [msgCount, setMsgCount] = useState(0);
 
   const toast = useToast();
   const navigate = useNavigate();
-  const { on, off } = useChat(); // ← usamos la API de eventos del ChatProvider
+  const { on, off } = useChat();
 
   const loadNotifications = useCallback(async () => {
     try {
@@ -28,11 +28,9 @@ export function useNotifications() {
       const { data } = await api.get("/chats/unread-count");
       setMsgCount(Number(data?.count || 0));
     } catch {
-      // silencioso si no existe aún el endpoint
     }
   }, []);
 
-  // primera carga + polling
   useEffect(() => {
     loadNotifications();
     loadUnreadMsgs();
@@ -44,7 +42,6 @@ export function useNotifications() {
     };
   }, [loadNotifications, loadUnreadMsgs]);
 
-  // eventos del chat → refrescar contador de mensajes no leídos
   useEffect(() => {
     const myId = localStorage.getItem("UserId");
     const handler = (msg: any) => {
@@ -55,7 +52,14 @@ export function useNotifications() {
   }, [on, off, loadUnreadMsgs]);
 
   const unread = useMemo(() => items.filter((i) => !i.isRead).length, [items]);
-  const totalBadge = unread + msgCount;
+  const totalBadgeConst = Number(unread) + Number(msgCount);
+  let totalBadge = String(totalBadgeConst);
+
+  if (totalBadgeConst > 9) {
+    totalBadge = '9+';
+  } else if (totalBadgeConst < 1 ){
+    totalBadge = ''
+  }
 
   const delOne = useCallback(
     async (id: string) => {
@@ -73,7 +77,6 @@ export function useNotifications() {
   const markReadOptimistic = (id: string, isRead: boolean) => {
     setItems((prev) => prev.map((i) => (i._id === id ? { ...i, isRead: true } : i)));
     return () => {
-      // rollback
       setItems((prev) => prev.map((i) => (i._id === id ? { ...i, isRead } : i)));
     };
   };
@@ -116,7 +119,7 @@ export function useNotifications() {
 
         toast.showToast("No se encontró destino para esta notificación", "info");
       } catch {
-        rollback(); // ← revertimos el cambio optimista
+        rollback();
         toast.showToast("No se pudo abrir la notificación", "error");
       }
     },
@@ -125,7 +128,6 @@ export function useNotifications() {
 
   const toggleOpen = useCallback(async () => {
     setOpen((v) => !v);
-    // si estamos abriendo, refrescamos
     if (!open && !loading) {
       setLoading(true);
       await Promise.all([loadNotifications(), loadUnreadMsgs()]);
@@ -134,14 +136,12 @@ export function useNotifications() {
   }, [open, loading, loadNotifications, loadUnreadMsgs]);
 
   return {
-    // state
     items,
     open,
     loading,
     msgCount,
     unread,
     totalBadge,
-    // actions
     toggleOpen,
     openNotification,
     delOne,

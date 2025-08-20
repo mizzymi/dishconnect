@@ -103,7 +103,7 @@ export default function RecipeForm() {
 
   return (
     <FormProvider {...form}>
-      <form onSubmit={onSubmit} className={styles.form}>
+      <form onSubmit={onSubmit} className='mainlist'>
         <h2 className={styles.title}>Crear Receta</h2>
 
         <RHFTextField name="title" label="Título *" />

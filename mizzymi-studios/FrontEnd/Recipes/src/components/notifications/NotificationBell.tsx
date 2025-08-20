@@ -27,7 +27,7 @@ const NotificationBell: React.FC = () => {
         title="Notificaciones"
       >
         <img src="/notification.png" alt="Notificaciones" />
-        {totalBadge > 0 && <span className={s.badge}>{totalBadge}</span>}
+        {totalBadge != '' && <span className={s.badge}>{totalBadge}</span>}
       </button>
 
       <NotificationMenu

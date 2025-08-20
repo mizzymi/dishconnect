@@ -84,35 +84,60 @@ router.post('/with/:friendId', protect, async (req, res) => {
 
 router.post('/:convId/messages', protect, async (req, res) => {
   const { convId } = req.params;
-  const { text } = req.body;
-  if (!text || !text.trim()) return res.status(400).json({ message: 'Texto vacío' });
+  const { text = '', recipeId } = req.body;
+
+  if (!mongoose.isValidObjectId(convId)) {
+    return res.status(400).json({ message: 'ID de conversación no válido' });
+  }
+  if ((!text || !text.trim()) && !recipeId) {
+    return res.status(400).json({ message: 'Mensaje vacío' });
+  }
 
   const conv = await ChatConversation.findById(convId);
   if (!conv || !conv.members.some(m => String(m) === String(req.user._id))) {
     return res.status(404).json({ message: 'Conversación no encontrada' });
   }
 
+  let recipeDoc = null;
+  if (recipeId) {
+    if (!mongoose.isValidObjectId(recipeId)) return res.status(400).json({ message: 'Bad recipeId' });
+    recipeDoc = await mongoose.model('Recipe')
+      .findById(recipeId)
+      .select('title imageUrl difficulty author')
+      .populate('author', 'username')
+      .lean();
+    if (!recipeDoc) return res.status(404).json({ message: 'Receta no encontrada' });
+  }
+
   const msg = await ChatMessage.create({
     conv: convId,
     from: req.user._id,
     text: text.trim(),
+    recipe: recipeDoc ? recipeDoc._id : null,
   });
 
   await ChatConversation.findByIdAndUpdate(convId, {
     $set: {
       lastMessage: {
-        text: msg.text,
+        text: recipeDoc ? `🍽️ ${recipeDoc.title}` : msg.text,
         at: msg.createdAt,
-        from: req.user._id
+        from: req.user._id,
       }
     }
   });
 
-  res.json({
+  return res.json({
     _id: String(msg._id),
     conv: String(msg.conv),
     from: String(msg.from),
     text: msg.text,
+    recipe: recipeDoc ? {
+      _id: String(recipeDoc._id),
+      title: recipeDoc.title,
+      imageUrl: recipeDoc.imageUrl || null,
+      difficulty: recipeDoc.difficulty || null,
+      author: recipeDoc.author ? { _id: String(recipeDoc.author._id), username: recipeDoc.author.username } : null,
+    } : null,
     createdAt: msg.createdAt,
     updatedAt: msg.updatedAt,
   });
@@ -134,6 +159,7 @@ router.get('/:convId/messages', protect, async (req, res) => {
   const docs = await ChatMessage.find({ conv: convId })
     .sort({ createdAt: -1 })
     .limit(limit)
+    .populate({ path: 'recipe', select: 'title imageUrl difficulty author', populate: { path: 'author', select: 'username' } })
     .lean();
 
   const out = docs.reverse().map(m => ({
@@ -141,6 +167,13 @@ router.get('/:convId/messages', protect, async (req, res) => {
     conv: String(m.conv),
     from: String(m.from),
     text: m.text,
+    recipe: m.recipe ? {
+      _id: String(m.recipe._id),
+      title: m.recipe.title,
+      imageUrl: m.recipe.imageUrl || null,
+      difficulty: m.recipe.difficulty || null,
+      author: m.recipe.author ? { _id: String(m.recipe.author._id), username: m.recipe.author.username } : null,
+    } : null,
     createdAt: m.createdAt,
     updatedAt: m.updatedAt,
   }));

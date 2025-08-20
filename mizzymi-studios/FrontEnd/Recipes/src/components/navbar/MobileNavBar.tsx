@@ -29,17 +29,15 @@ const MobileNavBar: React.FC<Props> = ({
     <AppBar position="static" className={s.appBar}>
       <Toolbar disableGutters className={s.toolbar}>
         <Box className={s.topRow}>
-          <Box className={s.leftGroup}>
-            <NotificationBell />
-          </Box>
-
-          <BrandTitle onClick={onHome} mobile />
-
           <Tooltip title="Mis chats">
             <IconButton color="inherit" aria-label="Mis chats" onClick={onChats}>
               <ChatBubbleRounded />
             </IconButton>
           </Tooltip>
+          <BrandTitle onClick={onHome} mobile />
+          <Box className={s.leftGroup}>
+            <NotificationBell />
+          </Box>
         </Box>
 
         <Box className={s.navBarmovile}>
