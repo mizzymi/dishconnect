@@ -11,7 +11,7 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
   <Provider store={store}>
     <BrowserRouter>
       <NavBar />
-      <Container sx={{ padding: '0 0.2rem !important', margin: '0 !important', display: 'flex', flexDirection: 'column' }}>
+      <Container sx={{ padding: '0 0.2rem !important', margin: '0 auto !important', display: 'flex', flexDirection: 'column', width: 'calc(100vw - 1rem) !important', maxWidth: 'calc(100vw - 1rem) !important'}}>
         <ToastProvider>
           <ChatProvider>
             <App />

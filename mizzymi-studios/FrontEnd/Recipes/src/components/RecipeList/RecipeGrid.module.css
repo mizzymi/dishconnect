@@ -3,7 +3,7 @@
   grid-template-columns: repeat(3, 1fr);
   gap: 1rem;
   flex: 1;
-  height: calc(100vh - 48px - 40px - 105px);
+  height: calc(100dvh - 48px - 40px - 105px);
   overflow: auto;
   padding-bottom: 1rem;
 }

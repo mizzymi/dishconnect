@@ -82,7 +82,7 @@ body {
 
 @media (max-width: 599px) {
   .mainlist {
-    height: calc(100vh - 40px - 60px );
+    height: calc(100dvh - 40px - 60px );
     padding: 0.5rem !important;
     margin: 0 !important;
     overflow: auto;
